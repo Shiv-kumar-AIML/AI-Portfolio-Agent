@@ -65,7 +65,8 @@ cd frontend && npm install && npm run dev                                  # :51
   contextual hints on profile chunks, and source citations in the UI. If the embedding model can't
   load, it falls back to BM25 alone.
 - **Tools**: `search_knowledge`, `get_profile`, `get_projects`, `get_project_details`, `get_skills`,
-  `get_experience`, `get_resume`, `get_contact`, `get_github_activity` (live, cached) and
+  `get_experience`, `get_resume`, `get_contact`, `get_github_activity` (live, cached),
+  `get_repo_details`, `open_link` (opens a link in the mini-OS browser once the visitor agrees) and
   `send_message`, which saves to Postgres and can notify a Discord or Slack webhook.
 - **Gateway**: per-IP burst and daily chat limits, zod validation, a contact-form honeypot,
   chat analytics (questions, tools used, latency), and owner admin routes for the inbox, stats,
@@ -79,7 +80,7 @@ cd frontend && npm install && npm run dev                                  # :51
 ```bash
 cd ai-service && uv run pytest     # agent loop, tools, RAG, suggestions, routes (offline)
 cd api && npm test                 # routes, proxy, validation, GitHub, admin (mocked DB/fetch)
-cd frontend && npm test            # SSE parser, chat state
+cd frontend && npm test            # SSE parser, chat state, browser URLs
 ```
 
 CI runs all three on every PR (`.github/workflows/`).

@@ -50,6 +50,9 @@ the architecture.
   phone width.
 - Model text is rendered only through `<Markdown>` (no raw HTML). External links open with
   `rel="noopener noreferrer"`.
+- Links that leave the site use `<ExternalLink>` (`src/components/ExternalLink.tsx`): inside the
+  mini-OS it opens them in the OS browser. Which URLs get a native page (the owner's GitHub and
+  LinkedIn) and which get an iframe is decided in `src/lib/browserUrl.ts`.
 - Forms validate before submit, and a field's error clears as soon as the user types in it (see
   `ContactDialog.tsx`).
 - Browser storage access always goes through `src/lib/storage.ts` (guarded).
