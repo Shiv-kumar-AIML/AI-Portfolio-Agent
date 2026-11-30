@@ -1,20 +1,19 @@
 {
-  "_note": "PLACEHOLDER CONTENT — replace every value with your real info. The api serves this file and the ai-service indexes it for RAG; restart both (or call POST /api/admin/reindex) after editing.",
   "name": "Shiv Kumar",
   "firstName": "Shiv",
   "watermark": "Shivam",
   "title": "AI / ML Engineer",
   "tagline": "I build LLM agents, RAG systems and ML pipelines that ship to production.",
-  "location": "Chandigarh, India",
+  "location": "Yamuna Nagar, Haryana, India",
   "timezone": "Asia/Kolkata",
   "availability": "Open to full-time AI/ML Engineer roles and freelance projects",
   "avatar": "/avatar.svg",
   "email": "shivam020930@gmail.com",
-  "bio": "AI/ML engineer focused on applied LLM systems: tool-using agents, retrieval-augmented generation, evaluation, and the backend plumbing that makes them reliable. I enjoy taking a model from a notebook to a monitored, containerised service.",
+  "bio": "AI/ML engineer with 1+ year of professional experience building and deploying production AI applications. I specialize in LLM-powered agents, retrieval-augmented generation and multimodal AI systems.",
   "highlights": [
-    "Built a production multi-tool LLM agent used daily by paying customers",
-    "Designed hybrid (BM25 + dense) retrieval pipelines with measurable recall gains",
-    "Comfortable across the stack: Python/FastAPI, Node/TypeScript, React, Docker"
+    "Built Dexter, a 63-tool agent for tradespeople.",
+    "Reduced dictation time to first word from 5.2 s to 0.9 s.",
+    "Retrieved relevant Aureus library results in the top five for 21 of 21 grounded test queries."
   ],
   "socials": {
     "github": "https://github.com/Shiv-kumar-AIML",
@@ -47,7 +46,11 @@
         "Transformers",
         "Embeddings & vector search",
         "XGBoost",
-        "Model fine-tuning"
+        "Model fine-tuning",
+        "TensorFlow / Keras",
+        "Computer Vision",
+        "OpenCV",
+        "NLP"
       ]
     },
     {
@@ -86,55 +89,111 @@
   ],
   "experience": [
     {
-      "company": "Example AI Startup",
-      "role": "AI Engineer",
-      "start": "2025-01",
+      "company": "Mind Roots",
+      "role": "Associate AI/ML Developer",
+      "start": "2025-11",
       "end": null,
-      "location": "Remote",
-      "summary": "Lead developer of an AI assistant inside a SaaS product.",
+      "summary": "Developed FastAPI AI microservices for business workflow automation and AI-powered trading education.",
       "highlights": [
-        "Designed a tool-calling agent loop with ~20 business tools and safe write semantics",
-        "Built the Python AI microservice behind an Express API gateway",
-        "Added streaming responses, conversation memory and suggestion chips"
+        "Reduced LLM cost by 21% in an eight-turn benchmark with cache-aware prompts.",
+        "Reduced dictation time to first word by 83%, from 5.2 s to 0.9 s.",
+        "Deployed services on AWS EC2, ECR, RDS and S3 with Docker, Nginx and GitHub Actions."
       ],
       "stack": [
         "Python",
         "FastAPI",
-        "OpenAI",
-        "PostgreSQL",
-        "Docker",
-        "React"
+        "AWS",
+        "Docker"
       ]
     },
     {
-      "company": "Example Analytics Co.",
-      "role": "Machine Learning Intern",
-      "start": "2024-06",
-      "end": "2024-12",
-      "location": "Bengaluru, India",
-      "summary": "Worked on demand-forecasting and classification models.",
+      "company": "Diginique TechLabs",
+      "role": "Summer Intern",
+      "start": "2024-07",
+      "end": "2024-10",
+      "summary": "Performed exploratory data analysis and machine learning for a recommendation system.",
       "highlights": [
-        "Improved forecast MAPE by 12% with gradient-boosted models and better features",
-        "Packaged models as REST services with automated retraining"
+        "Prepared drone imagery datasets for YOLO-based solar panel detection."
       ],
       "stack": [
-        "Python",
-        "scikit-learn",
-        "XGBoost",
-        "Airflow"
+        "YOLO"
       ]
     }
   ],
   "education": [
     {
-      "institution": "Example Institute of Technology",
-      "degree": "B.Tech, Computer Science",
-      "start": "2020",
-      "end": "2024",
-      "notes": "Specialisation in AI/ML"
+      "institution": "JMIETI, Kurukshetra University",
+      "degree": "B.Tech in Computer Science & Engineering (AI/ML)",
+      "start": "2021",
+      "end": "2025"
     }
   ],
   "projects": [
+    {
+      "slug": "ai-tradesman",
+      "title": "AI Tradesman — Dexter AI Agent",
+      "tagline": "Dexter drafts quotes and invoices from text, voice and images using progressive tool selection and confirmation gates.",
+      "tags": [
+        "LLM",
+        "Agents",
+        "Voice AI"
+      ],
+      "stack": [
+        "Python",
+        "FastAPI",
+        "OpenAI API",
+        "PostgreSQL"
+      ],
+      "metrics": [
+        {
+          "label": "Agent tools",
+          "value": "63"
+        },
+        {
+          "label": "Quote-flow token reduction",
+          "value": "35%"
+        }
+      ],
+      "year": 2026,
+      "featured": true,
+      "status": "professional",
+      "links": {},
+      "image": ""
+    },
+    {
+      "slug": "aureus-trading-academy",
+      "title": "Aureus — AI Trading Academy",
+      "tagline": "Trading education mentor with hybrid search over a PDF library, chart analysis and local text-to-speech.",
+      "tags": [
+        "RAG",
+        "LLM",
+        "Multimodal AI"
+      ],
+      "stack": [
+        "Python",
+        "FastAPI",
+        "OpenAI API",
+        "PostgreSQL",
+        "pgvector",
+        "PyMuPDF",
+        "Kokoro TTS"
+      ],
+      "metrics": [
+        {
+          "label": "Grounded queries with a top-5 hit",
+          "value": "21/21"
+        },
+        {
+          "label": "Mean reciprocal rank",
+          "value": "0.853"
+        }
+      ],
+      "year": 2026,
+      "featured": true,
+      "status": "professional",
+      "links": {},
+      "image": ""
+    },
     {
       "slug": "ai-portfolio-agent",
       "title": "AI Portfolio Agent",
@@ -345,8 +404,10 @@
       ],
       "stack": [
         "Python",
-        "YOLO (Ultralytics)",
-        "OpenCV"
+        "YOLOv8",
+        "PyTorch",
+        "OpenCV",
+        "Hungarian Algorithm"
       ],
       "metrics": [],
       "links": {
@@ -440,7 +501,7 @@
       ],
       "stack": [
         "Python",
-        "PyTorch",
+        "TensorFlow / Keras",
         "OpenCV",
         "Streamlit",
         "Twilio"
@@ -501,12 +562,6 @@
       "image": ""
     }
   ],
-  "achievements": [
-    "Placeholder: hackathon win / Kaggle medal / publication",
-    "Placeholder: certification or open-source contribution"
-  ],
-  "funFacts": [
-    "Placeholder: I trek in the Himalayas on weekends",
-    "Placeholder: favourite paper is 'Attention Is All You Need'"
-  ]
+  "achievements": [],
+  "funFacts": []
 }

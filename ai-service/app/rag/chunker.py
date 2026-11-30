@@ -28,23 +28,39 @@ class Chunk:
 
 
 def _windows(paragraphs: list[str], max_chars: int) -> list[str]:
-    """Greedy paragraph packing; each new window starts with the previous window's last paragraph."""
-    windows: list[list[str]] = []
-    current: list[str] = []
-    size = 0
-    for para in paragraphs:
-        if current and size + len(para) > max_chars:
+    """Pack paragraphs with one paragraph of overlap when it fits in the next window."""
+    windows: list[str] = []
+    current = ""
+    previous = ""
+    for paragraph in paragraphs:
+        # Tables and bullet lists in the guides can span a whole page without a blank line.
+        while len(paragraph) > max_chars:
+            cut = paragraph.rfind("\n", 0, max_chars + 1)
+            if cut <= 0:
+                cut = paragraph.rfind(" ", 0, max_chars + 1)
+            if cut <= 0:
+                cut = max_chars
+            if current:
+                windows.append(current)
+                current = ""
+            windows.append(paragraph[:cut].rstrip())
+            paragraph = paragraph[cut:].lstrip()
+            previous = ""
+        if not paragraph:
+            continue
+        if current and len(current) + 2 + len(paragraph) > max_chars:
             windows.append(current)
-            current = [current[-1]] if len(current) > 1 else []
-            size = sum(len(p) for p in current)
-        current.append(para)
-        size += len(para)
+            current = previous if len(previous) + 2 + len(paragraph) <= max_chars else ""
+        current = f"{current}\n\n{paragraph}" if current else paragraph
+        previous = paragraph
     if current:
         windows.append(current)
-    return ["\n\n".join(w) for w in windows]
+    return windows
 
 
 def chunk_markdown(doc: MarkdownDoc, max_chars: int = MAX_CHUNK_CHARS) -> list[Chunk]:
+    if max_chars < 1:
+        raise ValueError("max_chars must be positive")
     sections: list[tuple[list[str], list[str]]] = []  # (heading path, lines)
     path: list[str] = []
     lines: list[str] = []

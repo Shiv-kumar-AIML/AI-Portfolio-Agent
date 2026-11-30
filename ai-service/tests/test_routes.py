@@ -61,3 +61,18 @@ def test_search_debug_endpoint(client) -> None:  # type: ignore[no-untyped-def]
     res = client.post("/internal/search", json={"query": "demand forecasting"}, headers=KEY)
     assert res.status_code == 200
     assert res.json()["hits"][0]["id"].startswith(("profile#project-demand", "projects/demand"))
+
+
+def test_model_answer_during_index_warmup(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    monkeypatch.setattr(knowledge_base, "_snapshot", None)
+    client = TestClient(app)
+    body = {
+        "messages": [{"role": "user", "content": "which model  you use in this portfolio project"}]
+    }
+    response = client.post("/internal/chat/stream", headers=KEY, json=body)
+    assert response.status_code == 200
+    frames = [
+        json.loads(line[6:]) for line in response.text.splitlines() if line.startswith("data: ")
+    ]
+    assert internal.get_settings().LLM_MODEL in frames[0]["delta"]
+    assert frames[-1]["steps"] == 0

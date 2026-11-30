@@ -140,3 +140,11 @@ async def test_knowledge_base_builds_from_repo_content(kb) -> None:  # type: ign
     assert kb.content.project("doc-qa-rag") is not None
     hits = kb.retriever.search("hybrid retrieval recall evaluation")
     assert any(h.chunk.project == "doc-qa-rag" for h in hits)
+
+
+def test_long_guide_lists_fit_in_citation_windows() -> None:
+    rows = [f"| {n} | A result from the project benchmark |" for n in range(50)]
+    doc = MarkdownDoc(doc_id="guide", title="Guide", body="## Metrics\n" + "\n".join(rows))
+    chunks = chunk_markdown(doc, max_chars=150)
+    assert all(len(chunk.body) <= 150 and chunk.section == "Metrics" for chunk in chunks)
+    assert [row for chunk in chunks for row in chunk.body.splitlines()] == rows

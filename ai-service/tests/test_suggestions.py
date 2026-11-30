@@ -33,3 +33,24 @@ def test_malformed_suggestions_fall_back_to_quoted_strings() -> None:
     assert parse_suggestions('["one", "two",]') == ["one", "two"]
     assert parse_suggestions("- first\n- second") == ["first", "second"]
     assert parse_suggestions('["a", "a", "b", "c", "d"]') == ["a", "b", "c"]
+
+
+def test_grounded_questions_use_the_cited_guide_and_skip_previous_chips() -> None:
+    from app.agent.followups import grounded_questions
+    from app.rag.chunker import chunk_markdown
+    from app.rag.content import MarkdownDoc
+
+    profile = {"projects": [{"slug": "dexter", "title": "Dexter"}]}
+    doc = MarkdownDoc(
+        "projects/dexter",
+        "Dexter",
+        "# Dexter\n## Interviews\n### Q1. How does memory work?\nStored in Postgres.\n"
+        "### Q2. How are invoices created?\nFrom the confirmed quote.\n### Q3. Empty question?",
+        {"project": "dexter"},
+    )
+    chunks = chunk_markdown(doc)
+    asked = ["Explain memory"]
+    items = grounded_questions(profile, chunks, ["projects/dexter#doc"], asked)
+    assert items == ["Dexter — How does memory work?", "Dexter — How are invoices created?"]
+    assert grounded_questions(profile, chunks, [chunks[0].id], asked + items[:1]) == items[1:]
+    assert grounded_questions({}, [], [], asked) == []

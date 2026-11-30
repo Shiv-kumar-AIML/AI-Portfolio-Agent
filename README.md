@@ -53,11 +53,15 @@ cd frontend && npm install && npm run dev                                  # :51
 ## Make it yours
 
 1. Edit **`content/profile.json`**: name, title, socials, `githubUsername`, skills, experience and
-   projects. Everything in it is placeholder data.
+   projects. Keep structured cards aligned with the résumé when it changes.
 2. Rewrite **`content/knowledge/*.md`**. These are the long-form notes the agent searches: project
    deep-dives, FAQ, about. Give each project page `project: <slug>` in its frontmatter.
-3. Replace `frontend/public/avatar.svg`, add `frontend/public/resume.pdf`, and update
-   `frontend/index.html`'s title and meta tags.
+3. After replacing either root interview guide or `Shiv_Kumar_Resume_Updated.pdf`, run
+   `python3 scripts/sync_portfolio_sources.py` from the repository root or
+   `python3 ../scripts/sync_portfolio_sources.py` from `ai-service/`. The script uses Poppler’s
+   `pdftotext`, writes
+   the searchable Markdown and copies the PDF to `frontend/public/resume.pdf`. Rebuild the
+   frontend for deployed visitors to receive the updated download.
 4. Rebuild the index without restarting:
    `curl -X POST localhost:3060/api/admin/reindex -H "Authorization: Bearer $ADMIN_TOKEN"`.
 
@@ -65,7 +69,7 @@ cd frontend && npm install && npm run dev                                  # :51
 
 - **Agent**: streams tokens, runs read tools in parallel and the write tool alone, has step and
   time limits, falls back to a smaller model on a rate limit, retries malformed tool calls, and
-  writes its own suggestion chips.
+  selects follow-up questions from the indexed guides and profile.
 - **Hybrid RAG**: heading-aware chunking, BM25 plus bge-small embeddings, reciprocal-rank fusion,
   contextual hints on profile chunks, and source citations in the UI. If the embedding model can't
   load, it falls back to BM25 alone.
