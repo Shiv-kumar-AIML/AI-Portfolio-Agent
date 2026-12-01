@@ -17,7 +17,13 @@ _STOPWORDS = frozenset(
 
 
 def _stem(token: str) -> str:
-    """Very light suffix stripping so "projects"/"project" and "deployed"/"deploy" meet."""
+    """Very light suffix stripping so "projects"/"project" and "deployed"/"deploy" meet.
+
+    A trailing "e" is dropped after stripping, so "services"/"service" and "caching"/"cache" both
+    reduce to the same stem. Tokens such as "node.js" or "c++" are names and are left alone.
+    """
+    if any(ch in token for ch in ".+#"):
+        return token
     for suffix, replacement in (
         ("ies", "y"),
         ("ied", "y"),
@@ -27,7 +33,10 @@ def _stem(token: str) -> str:
         ("ed", ""),
     ):
         if len(token) > len(suffix) + 2 and token.endswith(suffix):
-            return token[: -len(suffix)] + replacement
+            token = token[: -len(suffix)] + replacement
+            break
+    if len(token) > 3 and token.endswith("e"):
+        token = token[:-1]
     return token
 
 

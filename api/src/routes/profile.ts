@@ -19,7 +19,7 @@ const router = Router();
  *     summary: The owner's public profile for the landing page
  *     responses:
  *       200:
- *         description: name, title, tagline, avatar, socials, resume and booking links
+ *         description: name, title, tagline, avatar, photos, socials, resume and booking links, and the agent demo trace
  */
 router.get('/profile', publicReadLimiter, (_req, res) => {
   res.json(getPublicProfile());

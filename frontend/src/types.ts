@@ -21,6 +21,30 @@ export interface PublicProfile {
   socials: Socials
   resumeUrl?: string
   calendlyUrl?: string | null
+  /** the About section's flip card */
+  photos?: { real?: string; anime?: string; pixel?: string } | null
+  /** the landing page's replayed agent turn */
+  agentDemo?: AgentDemo | null
+}
+
+export interface AgentDemo {
+  question: string
+  steps: Array<{ kind: 'thinking' | 'tool' | 'info' | 'hit' | 'answer' | 'meta' | 'done'; text: string }>
+}
+
+export interface Metric {
+  label: string
+  value: string
+}
+
+/** A project's landing-page case study: real screenshots and what they show. */
+export interface CaseStudy {
+  headline: string
+  accent: string
+  dark?: boolean
+  cover?: string
+  features: string[]
+  screens: Array<{ src: string; caption: string }>
 }
 
 export interface Project {
@@ -32,9 +56,10 @@ export interface Project {
   status?: string
   tags: string[]
   stack: string[]
-  metrics?: Array<{ label: string; value: string }>
+  metrics?: Metric[]
   links?: { github?: string; demo?: string; paper?: string }
   image?: string
+  caseStudy?: CaseStudy
 }
 
 export interface Source {
@@ -115,6 +140,7 @@ export interface Job {
   summary?: string
   highlights?: string[]
   stack?: string[]
+  metrics?: Metric[]
 }
 
 export interface Education {

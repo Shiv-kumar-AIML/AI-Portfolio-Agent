@@ -30,6 +30,13 @@ export interface Tab {
 /** Which view the tab shows for a page that has both. */
 export const viewOf = (tab: Tab) => tab.view ?? 'live'
 
+/** Links clicked inside the OS's own pages can be site-relative ("/resume.pdf"): make them absolute
+ * the same way the address bar does, or the page code can't parse them. */
+const go = (href: string, to: (url: string) => void) => {
+  const url = normalizeUrl(href)
+  if (url) to(url)
+}
+
 /** Whether the tab's page runs in the live browser. */
 export const usesLive = (tab: Tab, socials: Socials | undefined) => {
   const url = tab.history[tab.index]
@@ -295,9 +302,9 @@ export function Browser({
             <RemoteScreen key={key} remote={remote} tab={key} state={state} />
           )
         ) : active ? (
-          <BrowserPage key={`${active.id}:${active.index}`} url={url} profile={profile} reloads={active.reloads} onNavigate={tabs.navigate} />
+          <BrowserPage key={`${active.id}:${active.index}`} url={url} profile={profile} reloads={active.reloads} onNavigate={(href) => go(href, tabs.navigate)} />
         ) : (
-          <BrowserPage url={NEW_TAB} profile={profile} reloads={0} onNavigate={tabs.open} />
+          <BrowserPage url={NEW_TAB} profile={profile} reloads={0} onNavigate={(href) => go(href, tabs.open)} />
         )}
       </div>
     </motion.section>

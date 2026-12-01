@@ -13,6 +13,8 @@ import type { PublicProfile } from '@/types'
 // space until it is ready (a soft silhouette of the scene) — no placeholder face on refresh.
 const deskSceneChunk = import('@/components/desk/DeskScene')
 const DeskScene = lazy(() => deskSceneChunk)
+// The sections below the fold (case studies, arcade, scores…) come in their own chunk too.
+const LandingSections = lazy(() => import('@/components/landing/LandingSections'))
 const SCENE_BOX = 'aspect-[4/3] h-[clamp(11rem,46dvh,27rem)] max-w-[92vw]'
 
 const hasWebGL = () => {
@@ -141,6 +143,18 @@ export function Landing({
           <QuickActions onAsk={onAsk} />
         </div>
       </section>
+
+      {/* Full-bleed sections below; a crash in one never takes the hero down with it. */}
+      <div
+        className={cn('-mx-4 mt-10 w-[calc(100%+2rem)] text-left transition-opacity duration-500 sm:mt-14', away && 'pointer-events-none opacity-0')}
+        aria-hidden={away || undefined}
+      >
+        <FallbackBoundary fallback={null}>
+          <Suspense fallback={null}>
+            <LandingSections />
+          </Suspense>
+        </FallbackBoundary>
+      </div>
     </main>
   )
 }

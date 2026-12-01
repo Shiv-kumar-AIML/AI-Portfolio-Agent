@@ -4,7 +4,7 @@ title: About me
 
 ## Who I am
 
-I'm Shiv Kumar, an AI/ML engineer based in Yamuna Nagar, Haryana. At Mind Roots I build AI microservices for business workflow automation and trading education. My work includes tool-calling agents, retrieval over document collections, multimodal inputs and evaluating model quality, latency and cost.
+I'm Shiv Kumar, an AI/ML engineer based in Zirakpur, Punjab. At Mind Roots I build AI microservices for business workflow automation and trading education. My work includes tool-calling agents, retrieval over document collections, multimodal inputs and evaluating model quality, latency and cost.
 
 ## How I work
 

@@ -10,7 +10,7 @@ AI/ML Engineer
 github.com/Shiv-kumar-AIML
 in linkedin.com/in/shiv-kumar-85013728a
 shivam020930@gmail.com
-Yamuna Nagar, Haryana
+Zirakpur, Punjab
 
 ## Professional Summary
 AI/ML Engineer with 1+ year of professional experience building and deploying production AI applications.

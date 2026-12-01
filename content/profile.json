@@ -4,10 +4,15 @@
   "watermark": "Shivam",
   "title": "AI / ML Engineer",
   "tagline": "I build LLM agents, RAG systems and ML pipelines that ship to production.",
-  "location": "Yamuna Nagar, Haryana, India",
+  "location": "Zirakpur, Punjab, India",
   "timezone": "Asia/Kolkata",
   "availability": "Open to full-time AI/ML Engineer roles and freelance projects",
   "avatar": "/avatar.svg",
+  "photos": {
+    "real": "/images/me.webp",
+    "anime": "/images/me-anime.webp",
+    "pixel": "/images/me-pixel.png"
+  },
   "email": "shivam020930@gmail.com",
   "bio": "AI/ML engineer with 1+ year of professional experience building and deploying production AI applications. I specialize in LLM-powered agents, retrieval-augmented generation and multimodal AI systems.",
   "highlights": [
@@ -104,6 +109,16 @@
         "FastAPI",
         "AWS",
         "Docker"
+      ],
+      "metrics": [
+        {
+          "label": "Faster dictation to first word (5.2 s → 0.9 s)",
+          "value": "83%"
+        },
+        {
+          "label": "Lower LLM cost in an eight-turn benchmark",
+          "value": "21%"
+        }
       ]
     },
     {
@@ -158,7 +173,36 @@
       "featured": true,
       "status": "professional",
       "links": {},
-      "image": ""
+      "image": "",
+      "caseStudy": {
+        "headline": "Dexter: the admin assistant for tradespeople",
+        "accent": "#1f4fa3",
+        "dark": false,
+        "cover": "/images/projects/ai-tradesman/landing.webp",
+        "features": [
+          "Sends the model only the tools a turn needs, not all 63",
+          "Asks for confirmation before it emails a customer or records a payment",
+          "Works from any customer record, or hands-free by voice"
+        ],
+        "screens": [
+          {
+            "src": "/images/projects/ai-tradesman/chat.webp",
+            "caption": "Finds loose ends across jobs and leads"
+          },
+          {
+            "src": "/images/projects/ai-tradesman/recs.webp",
+            "caption": "Recommendations become one-click actions"
+          },
+          {
+            "src": "/images/projects/ai-tradesman/customer.webp",
+            "caption": "Ask Dexter from any customer record"
+          },
+          {
+            "src": "/images/projects/ai-tradesman/voice.webp",
+            "caption": "Hands-free voice mode"
+          }
+        ]
+      }
     },
     {
       "slug": "aureus-trading-academy",
@@ -192,7 +236,36 @@
       "featured": true,
       "status": "professional",
       "links": {},
-      "image": ""
+      "image": "",
+      "caseStudy": {
+        "headline": "An AI trading mentor that cites its library",
+        "accent": "#c9a66b",
+        "dark": true,
+        "cover": "/images/projects/aureus-trading-academy/landing.webp",
+        "features": [
+          "Keyword and semantic search fused with reciprocal-rank fusion",
+          "Upload an MT4, MT5 or TradingView chart for analysis",
+          "A mentor that sits beside every lesson in the library"
+        ],
+        "screens": [
+          {
+            "src": "/images/projects/aureus-trading-academy/dashboard.webp",
+            "caption": "Daily Outlook, published before London opens"
+          },
+          {
+            "src": "/images/projects/aureus-trading-academy/ask.webp",
+            "caption": "Ask Aureus anything about trading"
+          },
+          {
+            "src": "/images/projects/aureus-trading-academy/chart.webp",
+            "caption": "Upload a chart for AI analysis"
+          },
+          {
+            "src": "/images/projects/aureus-trading-academy/library.webp",
+            "caption": "Library volumes with the mentor beside them"
+          }
+        ]
+      }
     },
     {
       "slug": "ai-portfolio-agent",
@@ -563,5 +636,58 @@
     }
   ],
   "achievements": [],
-  "funFacts": []
+  "funFacts": [],
+  "agentDemo": {
+    "question": "How does your RAG work?",
+    "steps": [
+      {
+        "kind": "thinking",
+        "text": "choosing a tool for this question"
+      },
+      {
+        "kind": "tool",
+        "text": "tool_start  search_knowledge  query=\"hybrid retrieval RAG\""
+      },
+      {
+        "kind": "info",
+        "text": "Searching my notes for “hybrid retrieval RAG”…"
+      },
+      {
+        "kind": "info",
+        "text": "bm25    top 20 candidates"
+      },
+      {
+        "kind": "info",
+        "text": "dense   top 20 candidates   (bge-small-en-v1.5)"
+      },
+      {
+        "kind": "info",
+        "text": "rrf     fused by rank → top 5"
+      },
+      {
+        "kind": "hit",
+        "text": "Aureus — 10. RAG retrieval: hybrid search + RRF"
+      },
+      {
+        "kind": "hit",
+        "text": "Aureus — 9. RAG ingestion: parsing and chunking"
+      },
+      {
+        "kind": "tool",
+        "text": "tool_end  ok"
+      },
+      {
+        "kind": "answer",
+        "text": "I search two ways at once: BM25 for exact words like library names, and embeddings for meaning. Reciprocal-rank fusion merges both lists, so a passage they agree on wins, and I cite what I used."
+      },
+      {
+        "kind": "meta",
+        "text": "sources 2   chip “Aureus — Explain your RAG pipeline end to end.”"
+      },
+      {
+        "kind": "done",
+        "text": "done · 2 steps"
+      }
+    ]
+  }
 }

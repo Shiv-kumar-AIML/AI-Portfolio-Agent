@@ -27,24 +27,69 @@ class Chunk:
     project: str | None = None
 
 
+_TABLE_RULE = re.compile(r"\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?")
+_MAX_LEAD_IN_CHARS = 120
+
+
+def _attach_lead_ins(paragraphs: list[str]) -> list[str]:
+    """Join a short line ending in ':' ("**Layers:**") to the paragraph it introduces."""
+    out: list[str] = []
+    carry = ""
+    for paragraph in paragraphs:
+        if carry:
+            paragraph = f"{carry}\n\n{paragraph}"
+            carry = ""
+        if len(paragraph) <= _MAX_LEAD_IN_CHARS and paragraph.rstrip("*_ ").endswith(":"):
+            carry = paragraph
+        else:
+            out.append(paragraph)
+    if carry:
+        out.append(carry)
+    return out
+
+
+def _split_oversized(paragraph: str, max_chars: int) -> list[str]:
+    """Split a paragraph longer than max_chars on line breaks (then spaces).
+
+    Tables and bullet lists in the guides can span a whole page without a blank line. A split table
+    repeats its header row in every piece, so each chunk still says what its columns mean.
+    """
+    lines = paragraph.split("\n")
+    header = ""
+    if len(lines) > 2 and lines[0].lstrip().startswith("|") and _TABLE_RULE.fullmatch(lines[1]):
+        header = f"{lines[0]}\n{lines[1]}"
+        if len(header) * 2 > max_chars:
+            header = ""
+    pieces: list[str] = []
+    rest = paragraph
+    while len(rest) > max_chars:
+        floor = len(header) + 1 if header and rest.startswith(header) else 0
+        cut = rest.rfind("\n", floor + 1, max_chars + 1)
+        if cut <= floor:
+            cut = rest.rfind(" ", floor + 1, max_chars + 1)
+        if cut <= floor:
+            cut = max_chars
+        pieces.append(rest[:cut].rstrip())
+        rest = rest[cut:].lstrip()
+        if header and rest:
+            rest = f"{header}\n{rest}"
+    if rest:
+        pieces.append(rest)
+    return pieces
+
+
 def _windows(paragraphs: list[str], max_chars: int) -> list[str]:
     """Pack paragraphs with one paragraph of overlap when it fits in the next window."""
     windows: list[str] = []
     current = ""
     previous = ""
-    for paragraph in paragraphs:
-        # Tables and bullet lists in the guides can span a whole page without a blank line.
-        while len(paragraph) > max_chars:
-            cut = paragraph.rfind("\n", 0, max_chars + 1)
-            if cut <= 0:
-                cut = paragraph.rfind(" ", 0, max_chars + 1)
-            if cut <= 0:
-                cut = max_chars
+    for paragraph in _attach_lead_ins(paragraphs):
+        if len(paragraph) > max_chars:
             if current:
                 windows.append(current)
                 current = ""
-            windows.append(paragraph[:cut].rstrip())
-            paragraph = paragraph[cut:].lstrip()
+            *full, paragraph = _split_oversized(paragraph, max_chars)
+            windows.extend(full)
             previous = ""
         if not paragraph:
             continue

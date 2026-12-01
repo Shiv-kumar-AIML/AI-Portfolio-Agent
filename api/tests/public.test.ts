@@ -38,6 +38,12 @@ describe('GET /api/profile and /api/projects', () => {
     expect(Object.values(res.body.socials).every(Boolean)).toBe(true);
   });
 
+  it('always sends the landing sections their keys, null when the profile has none', async () => {
+    const res = await request(app).get('/api/profile');
+    expect(res.body).toHaveProperty('photos');
+    expect(res.body).toHaveProperty('agentDemo');
+  });
+
   it('serves every project with a slug', async () => {
     const res = await request(app).get('/api/projects');
     expect(res.status).toBe(200);

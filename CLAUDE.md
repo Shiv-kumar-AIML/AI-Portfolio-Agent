@@ -57,6 +57,10 @@ browser), and `content/` (the owner's data). See README.md for the architecture.
 - Forms validate before submit, and a field's error clears as soon as the user types in it (see
   `ContactDialog.tsx`).
 - Browser storage access always goes through `src/lib/storage.ts` (guarded).
+- The landing sections below the fold live in `src/components/landing/` and take everything from
+  `profile.json`: a project's `caseStudy` (screens, features), `photos`, `agentDemo`, and `metrics` on
+  projects and jobs. A section with no data renders nothing. Their images go in `public/images/`,
+  as WebP and with names, emails and other people's data blurred out.
 
 ## browser
 - Internal-only, like ai-service: no nginx route, no published port in production. Visitors reach it

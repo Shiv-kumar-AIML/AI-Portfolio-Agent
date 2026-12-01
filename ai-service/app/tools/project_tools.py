@@ -86,8 +86,17 @@ class GetProjectDetailsTool(BaseTool):
             )
         doc = content.project_doc(project["slug"])
         write_up = doc.body[:_DEEP_DIVE_MAX_CHARS] if doc else None
+        data: dict[str, Any] = {
+            **project,
+            "writeUp": write_up or "No long-form write-up for this project yet.",
+        }
+        if doc and len(doc.body) > _DEEP_DIVE_MAX_CHARS:
+            data["note"] = (
+                "writeUp is only the beginning of a longer document. For anything it doesn't "
+                f"cover, call search_knowledge with project='{project['slug']}'."
+            )
         return ToolResult(
-            data={**project, "writeUp": write_up or "No long-form write-up for this project yet."},
+            data=data,
             ui=project,
             sources=(
                 [
