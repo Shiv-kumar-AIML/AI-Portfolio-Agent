@@ -1,12 +1,15 @@
 """Internal routes, called only by the api gateway with X-Internal-Service-Key."""
 
 import json
+import re
 from collections.abc import AsyncIterator
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
 
+from app.agent.followups import grounded_questions
+from app.core.config import get_settings
 from app.core.logging import get_logger
 from app.core.security import verify_internal_key
 from app.rag.knowledge_base import knowledge_base
@@ -23,6 +26,17 @@ router = APIRouter(
 )
 
 
+# Restrict the shortcut to questions explicitly about this site. A model question
+# about a portfolio project such as Dexter still needs that project's evidence.
+_SITE_MODEL_QUESTION = re.compile(
+    r"(?:what|which) (?:ai |chat |language )?(?:model|llm)s? "
+    r"(?:(?:do |did |are )?you (?:use|using) (?:in|on|for) "
+    r"|(?:is |are |was |were )(?:used (?:in|on|for) |powering )"
+    r"|(?:does |powers? ))(?:this |your |the )(?:portfolio(?: project)?|website|site)"
+    r"(?: use)?"
+)
+
+
 def _sse(frame: dict[str, Any]) -> str:
     return f"data: {json.dumps(frame, ensure_ascii=False)}\n\n"
 
@@ -36,7 +50,10 @@ def build_agent(session_id: str | None) -> AgentService:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from exc
     ctx = ToolContext(kb=knowledge_base, gateway=GatewayClient(), session_id=session_id)
     return AgentService(
-        client=client, tools=build_tools(ctx), profile=knowledge_base.content.profile
+        client=client,
+        tools=build_tools(ctx),
+        profile=knowledge_base.content.profile,
+        chunks=knowledge_base.retriever.chunks,
     )
 
 
@@ -46,9 +63,42 @@ async def chat_stream(body: ChatRequest) -> StreamingResponse:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT, "The last message must be from the user"
         )
-    agent = build_agent(body.session_id)
+    question = " ".join(body.messages[-1].content.lower().split()).rstrip("?.! ")
+    local_answer = _SITE_MODEL_QUESTION.fullmatch(question)
+    agent = None if local_answer else build_agent(body.session_id)
 
     async def frames() -> AsyncIterator[str]:
+        if agent is None:
+            s = get_settings()
+            yield _sse(
+                {
+                    "type": "content",
+                    "delta": (
+                        f"This portfolio uses **{s.LLM_MODEL}** for chat, with "
+                        f"**{s.LLM_FALLBACK_MODEL}** as the rate-limit fallback. "
+                        f"The embedding model configured for document search is **{s.EMBEDDING_MODEL}**."
+                    ),
+                }
+            )
+            if knowledge_base.ready:
+                snapshot = knowledge_base.snapshot
+                items = grounded_questions(
+                    snapshot.content.profile,
+                    snapshot.retriever.chunks,
+                    ["profile#project-ai-portfolio-agent"],
+                    [m.content for m in body.messages if m.role == "user"],
+                )
+                if items:
+                    yield _sse({"type": "suggestions", "items": items})
+            yield _sse(
+                {
+                    "type": "done",
+                    "model": "local",
+                    "steps": 0,
+                    "usage": {"prompt_tokens": 0, "completion_tokens": 0},
+                }
+            )
+            return
         try:
             async for frame in agent.run(body.messages):
                 yield _sse(frame)

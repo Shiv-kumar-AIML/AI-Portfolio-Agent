@@ -26,10 +26,13 @@ def _text(frames: list[dict[str, Any]]) -> str:
 
 
 async def test_plain_answer_streams_text_and_suggestions(kb) -> None:  # type: ignore[no-untyped-def]
-    llm = FakeLLM([text_chunks('Hey there!\n<suggestions>["Projects?", "Skills?"]</suggestions>')])
+    llm = FakeLLM(
+        [text_chunks('Hey there!\n<suggestions>["Show the private source code?"]</suggestions>')]
+    )
     frames = await _collect(_agent(kb, llm))
     assert _text(frames) == "Hey there!\n"
-    assert {"type": "suggestions", "items": ["Projects?", "Skills?"]} in frames
+    items = next(f["items"] for f in frames if f["type"] == "suggestions")
+    assert items and "Show the private source code?" not in items
     assert frames[-1]["type"] == "done" and frames[-1]["steps"] == 1
     assert "tools" in llm.calls[0]
     assert llm.calls[0]["messages"][0]["role"] == "system"
@@ -38,7 +41,7 @@ async def test_plain_answer_streams_text_and_suggestions(kb) -> None:  # type: i
 async def test_tool_call_emits_card_then_answer(kb) -> None:  # type: ignore[no-untyped-def]
     llm = FakeLLM(
         [
-            tool_call_chunks([("c1", "get_projects", '{"tag": "RAG"}')]),
+            tool_call_chunks([("c1", "get_projects", '{"tag": "RAG", "show_list": true}')]),
             text_chunks("Here are my RAG projects."),
         ]
     )
@@ -53,6 +56,28 @@ async def test_tool_call_emits_card_then_answer(kb) -> None:  # type: ignore[no-
     second = llm.calls[1]["messages"]
     assert second[-2]["tool_calls"][0]["function"]["name"] == "get_projects"
     assert second[-1]["role"] == "tool" and json.loads(second[-1]["content"])["projects"]
+
+
+async def test_single_project_lookup_emits_only_its_detail_card(kb) -> None:  # type: ignore[no-untyped-def]
+    gateway = AsyncMock()
+    gateway.github_activity.return_value = {"allRepos": [{"name": "other"}]}
+    llm = FakeLLM(
+        [
+            tool_call_chunks(
+                [
+                    ("list", "get_projects", "{}"),
+                    ("github", "get_github_activity", "{}"),
+                    ("detail", "get_project_details", '{"slug":"ai-business-assistant"}'),
+                ]
+            ),
+            text_chunks("Here is the project."),
+        ]
+    )
+    frames = await _collect(_agent(kb, llm, gateway), "Tell me about AI Business Assistant")
+    cards = [frame for frame in frames if frame["type"] == "tool_result"]
+    assert [(card["card"], card["data"]["slug"]) for card in cards] == [
+        ("project", "ai-business-assistant")
+    ]
 
 
 async def test_search_knowledge_collects_sources(kb) -> None:  # type: ignore[no-untyped-def]
@@ -162,3 +187,20 @@ async def test_unknown_project_slug_lists_valid_ones(kb) -> None:  # type: ignor
     assert not result.ok and "doc-qa-rag" in result.data["error"]
     found = await tools["get_project_details"]({"slug": "doc-qa-rag"})
     assert found.ok and "Approach" in found.data["writeUp"] and found.sources
+
+
+async def test_other_project_model_question_uses_agent(kb) -> None:  # type: ignore[no-untyped-def]
+    llm = FakeLLM([text_chunks("Dexter answer")])
+    frames = await _collect(_agent(kb, llm), "Which model did you use in Dexter?")
+    assert _text(frames) == "Dexter answer" and llm.calls
+
+
+async def test_slow_provider_emits_terminal_error(kb) -> None:  # type: ignore[no-untyped-def]
+    import asyncio
+
+    llm = FakeLLM([])
+    llm.chat.completions.create = lambda **kwargs: asyncio.sleep(10)
+    agent = _agent(kb, llm)
+    agent.settings = agent.settings.model_copy(update={"AGENT_TURN_MAX_SECONDS": 0.01})
+    frames = await _collect(agent)
+    assert frames[-1]["type"] == "error"

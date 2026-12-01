@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { NEW_TAB, normalizeUrl, pageFor, prettyUrl } from '@/lib/browserUrl'
+import { hasNativePage, isLiveUrl, NEW_TAB, normalizeUrl, pageFor, prettyUrl } from '@/lib/browserUrl'
 
 const socials = { github: 'https://github.com/Octo-Cat', linkedin: 'https://www.linkedin.com/in/octo/' }
 const origin = 'http://localhost:5173'
@@ -37,5 +37,26 @@ describe('prettyUrl', () => {
   it('drops the scheme and trailing slash', () => {
     expect(prettyUrl('https://github.com/octo-cat/')).toBe('github.com/octo-cat')
     expect(prettyUrl(NEW_TAB)).toBe('')
+  })
+})
+
+describe('hasNativePage', () => {
+  it("is true only for the owner's GitHub and LinkedIn pages", () => {
+    expect(hasNativePage('https://github.com/octo-cat/rag', socials)).toBe(true)
+    expect(hasNativePage('https://www.linkedin.com/in/octo', socials)).toBe(true)
+    expect(hasNativePage('https://github.com/someone/rag', socials)).toBe(false)
+    expect(hasNativePage(NEW_TAB, socials)).toBe(false)
+  })
+})
+
+describe('isLiveUrl', () => {
+  it('sends other sites to the live browser, but never our own pages', () => {
+    expect(isLiveUrl('https://github.com/octo-cat', origin, true)).toBe(true)
+    expect(isLiveUrl('http://localhost:5173/resume.pdf', origin, true)).toBe(false)
+    expect(isLiveUrl(NEW_TAB, origin, true)).toBe(false)
+  })
+
+  it('sends nothing there when the deploy has no live browser', () => {
+    expect(isLiveUrl('https://github.com/octo-cat', origin, false)).toBe(false)
   })
 })

@@ -38,10 +38,14 @@ export const getPublicProfile = () => {
     timezone: p.timezone,
     availability: p.availability,
     avatar: p.avatar,
+    // the About section's flip card: { real, anime, pixel } image paths under the frontend's public/
+    photos: p.photos || null,
     email: p.email,
     socials: Object.fromEntries(Object.entries(p.socials || {}).filter(([, v]) => v)),
     resumeUrl: p.resumeUrl,
     calendlyUrl: p.calendlyUrl || null,
+    // the landing page's replayed agent turn: { question, steps: [{ kind, text }] }
+    agentDemo: p.agentDemo || null,
   };
 };
 
@@ -55,5 +59,7 @@ export const getAbout = () => {
     experience: p.experience || [],
     education: p.education || [],
     skills: p.skills || [],
+    // the ShivOS LinkedIn view mirrors the owner's real LinkedIn header (profile.json → linkedin)
+    linkedin: p.linkedin || null,
   };
 };

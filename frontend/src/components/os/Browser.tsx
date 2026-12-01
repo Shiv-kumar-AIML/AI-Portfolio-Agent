@@ -1,22 +1,46 @@
-import { ArrowLeft, ArrowRight, Globe, Lock, Plus, RotateCw, SquareArrowOutUpRight, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Globe, LayoutTemplate, Lock, Plus, RotateCw, SquareArrowOutUpRight, X } from 'lucide-react'
 import { motion, useDragControls } from 'motion/react'
 import { useCallback, useState, type RefObject } from 'react'
-import { NEW_TAB, normalizeUrl, prettyUrl } from '@/lib/browserUrl'
+import { hasNativePage, isLiveUrl, LIVE_BROWSER, NEW_TAB, normalizeUrl, prettyUrl } from '@/lib/browserUrl'
+import type { RemoteBrowser } from '@/lib/remoteBrowser'
 import { cn } from '@/lib/utils'
-import type { PublicProfile } from '@/types'
+import type { PublicProfile, Socials } from '@/types'
 import { BrowserPage, tabLabel } from './BrowserPages'
 import { TrafficLights, WINDOW_VARIANTS } from './chrome'
+import { RemoteEnded, RemoteScreen } from './RemoteScreen'
 
 /**
- * The mini-OS browser: tabs with their own back/forward history, an address bar, and pages from
- * BrowserPages. Links clicked anywhere in the OS — and links the agent opens — land here.
+ * The mini-OS browser: tabs, an address bar, and either the live page (a real Chromium on our
+ * server, streamed — RemoteScreen) or, when that is unavailable, a preview from BrowserPages.
+ * Links clicked anywhere in the OS — and links the agent opens — land here.
  */
+
+/** The live browser's id for a tab. */
+export const remoteTabId = (tab: Tab) => `t${tab.id}`
 
 export interface Tab {
   id: number
   history: string[]
   index: number
   reloads: number
+  /** the visitor's choice for the owner's GitHub/LinkedIn: the OS's own view or the live page */
+  view?: 'simple' | 'live'
+}
+
+/** Which view the tab shows for a page that has both. */
+export const viewOf = (tab: Tab) => tab.view ?? 'live'
+
+/** Links clicked inside the OS's own pages can be site-relative ("/resume.pdf"): make them absolute
+ * the same way the address bar does, or the page code can't parse them. */
+const go = (href: string, to: (url: string) => void) => {
+  const url = normalizeUrl(href)
+  if (url) to(url)
+}
+
+/** Whether the tab's page runs in the live browser. */
+export const usesLive = (tab: Tab, socials: Socials | undefined) => {
+  const url = tab.history[tab.index]
+  return isLiveUrl(url) && !(hasNativePage(url, socials) && viewOf(tab) === 'simple')
 }
 
 const MAX_TABS = 6
@@ -40,9 +64,22 @@ export function useBrowserTabs() {
 
   const navigate = useCallback(
     (url: string) =>
-      update((t) => (t.history[t.index] === url ? t : { ...t, history: [...t.history.slice(0, t.index + 1), url], index: t.index + 1 })),
+      update((t) =>
+        t.history[t.index] === url ? t : { ...t, history: [...t.history.slice(0, t.index + 1), url], index: t.index + 1, view: undefined }
+      ),
     [update]
   )
+
+  /** The live page moved on (a link was clicked in it, or a sign-in page): that's the tab's address now. */
+  const replace = useCallback((id: number, url: string) => {
+    setState((s) => ({
+      ...s,
+      tabs: s.tabs.map((t) => {
+        if (t.id !== id || t.history[t.index] === url) return t
+        return { ...t, history: t.history.map((u, i) => (i === t.index ? url : u)) }
+      }),
+    }))
+  }, [])
 
   const close = useCallback((id: number) => {
     setState((s) => {
@@ -58,11 +95,13 @@ export function useBrowserTabs() {
     active: state.tabs.find((t) => t.id === state.activeId),
     open,
     navigate,
+    replace,
     close,
     select: useCallback((id: number) => setState((s) => ({ ...s, activeId: id })), []),
     back: useCallback(() => update((t) => ({ ...t, index: Math.max(0, t.index - 1) })), [update]),
     forward: useCallback(() => update((t) => ({ ...t, index: Math.min(t.history.length - 1, t.index + 1) })), [update]),
     reload: useCallback(() => update((t) => ({ ...t, reloads: t.reloads + 1 })), [update]),
+    setView: useCallback((view: 'simple' | 'live') => update((t) => ({ ...t, view })), [update]),
     clear: useCallback(() => setState({ tabs: [], activeId: null }), []),
   }
 }
@@ -105,6 +144,7 @@ const navButton = 'grid size-7 shrink-0 place-items-center rounded-md text-foreg
 
 export function Browser({
   tabs,
+  remote,
   profile,
   maximized,
   front,
@@ -115,6 +155,7 @@ export function Browser({
   onFocus,
 }: {
   tabs: BrowserTabs
+  remote: RemoteBrowser
   profile: PublicProfile | null
   maximized: boolean
   front: boolean
@@ -127,6 +168,16 @@ export function Browser({
   const drag = useDragControls()
   const { active } = tabs
   const url = active ? active.history[active.index] : NEW_TAB
+  const key = active ? remoteTabId(active) : ''
+  const wantsLive = !!active && usesLive(active, profile?.socials)
+  const live = wantsLive && remote.status !== 'unavailable'
+  // the simple/live switch only makes sense when there is a live browser to switch to
+  const native = LIVE_BROWSER && !!active && hasNativePage(url, profile?.socials) && isLiveUrl(url)
+  const osName = `${profile?.firstName ?? 'Shiv'}OS`
+  const simple = !!active && native && viewOf(active) === 'simple'
+  const state = live ? remote.tabs.get(key) : undefined
+  const canBack = !!state?.canBack || (!!active && active.index > 0)
+  const canForward = !!state?.canForward || (!!active && active.index < active.history.length - 1)
 
   return (
     <motion.section
@@ -160,7 +211,9 @@ export function Browser({
         </div>
         <div className="flex min-w-0 flex-1 items-end gap-1 overflow-hidden" onPointerDown={(e) => e.stopPropagation()}>
           {tabs.tabs.map((tab) => {
-            const { title, icon } = tabLabel(tab.history[tab.index], profile)
+            const label = tabLabel(tab.history[tab.index], profile)
+            const icon = label.icon
+            const title = (usesLive(tab, profile?.socials) && remote.tabs.get(remoteTabId(tab))?.title) || label.title
             const selected = tab.id === active?.id
             return (
               <div
@@ -193,22 +246,39 @@ export function Browser({
 
       {/* toolbar */}
       <div className="flex shrink-0 items-center gap-1 border-y-2 border-vx-edge bg-background px-2 py-1.5">
-        <button type="button" aria-label="Back" disabled={!active || active.index === 0} onClick={tabs.back} className={navButton}>
+        <button type="button" aria-label="Back" disabled={!canBack} onClick={() => (state?.canBack ? remote.back(key) : tabs.back())} className={navButton}>
           <ArrowLeft className="size-4" />
         </button>
         <button
           type="button"
           aria-label="Forward"
-          disabled={!active || active.index >= active.history.length - 1}
-          onClick={tabs.forward}
+          disabled={!canForward}
+          onClick={() => (state?.canForward ? remote.forward(key) : tabs.forward())}
           className={navButton}
         >
           <ArrowRight className="size-4" />
         </button>
-        <button type="button" aria-label="Reload" disabled={!active} onClick={tabs.reload} className={navButton}>
+        <button
+          type="button"
+          aria-label="Reload"
+          disabled={!active}
+          onClick={() => (!live ? tabs.reload() : remote.status === 'ended' ? remote.restart() : remote.reload(key))}
+          className={navButton}
+        >
           <RotateCw className="size-3.5" />
         </button>
         <AddressBar key={url} url={url} onGo={(next) => (active ? tabs.navigate(next) : tabs.open(next))} />
+        {native && (
+          <button
+            type="button"
+            onClick={() => tabs.setView(simple ? 'live' : 'simple')}
+            title={simple ? 'Show the live page' : `Show a simple ${osName} view`}
+            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-[11px] font-medium text-foreground/80 hover:bg-foreground/10 sm:text-xs"
+          >
+            {simple ? <Globe className="size-3.5" /> : <LayoutTemplate className="size-3.5" />}
+            <span className="hidden sm:inline">{simple ? 'Live page' : 'Simple view'}</span>
+          </button>
+        )}
         {url !== NEW_TAB && (
           <a href={url} target="_blank" rel="noopener noreferrer" aria-label="Open in a real tab" title="Open in a real tab" className={navButton}>
             <SquareArrowOutUpRight className="size-3.5" />
@@ -216,11 +286,26 @@ export function Browser({
         )}
       </div>
 
+      {wantsLive && remote.status === 'unavailable' && (
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b bg-amber-500/10 px-3 py-1.5 text-[11px] sm:text-xs">
+          <span>{remote.message || 'The live browser is unavailable.'} Showing a preview.</span>
+          <button type="button" onClick={() => remote.restart()} className="shrink-0 font-medium underline-offset-4 hover:underline">
+            Try again
+          </button>
+        </div>
+      )}
+
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {active ? (
-          <BrowserPage key={`${active.id}:${active.index}`} url={url} profile={profile} reloads={active.reloads} onNavigate={tabs.navigate} />
+        {active && live ? (
+          remote.status === 'ended' ? (
+            <RemoteEnded message={remote.message} onRestart={() => remote.restart()} />
+          ) : (
+            <RemoteScreen key={key} remote={remote} tab={key} state={state} />
+          )
+        ) : active ? (
+          <BrowserPage key={`${active.id}:${active.index}`} url={url} profile={profile} reloads={active.reloads} onNavigate={(href) => go(href, tabs.navigate)} />
         ) : (
-          <BrowserPage url={NEW_TAB} profile={profile} reloads={0} onNavigate={tabs.open} />
+          <BrowserPage url={NEW_TAB} profile={profile} reloads={0} onNavigate={(href) => go(href, tabs.open)} />
         )}
       </div>
     </motion.section>

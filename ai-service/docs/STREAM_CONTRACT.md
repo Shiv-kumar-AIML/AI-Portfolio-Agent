@@ -24,7 +24,7 @@ History is text only. The last message must be from the user.
 | `tool_end`    | `id`, `name`, `ok`                  | The tool finished. `ok: false` means it returned an error to the model. |
 | `content`     | `delta`                             | Visible answer text. Append the deltas in order. |
 | `sources`     | `sources: [{id,title,section,snippet,score}]` | The RAG chunks used this turn (from `search_knowledge` and `get_project_details`). |
-| `suggestions` | `items: string[]`                   | 1-3 follow-up questions the model wrote (its `<suggestions>` block, removed from `content`). |
+| `suggestions` | `items: string[]`                   | Up to two questions backed by indexed guide passages or structured profile facts. Omitted when none qualify. |
 | `done`        | `model`, `steps`, `usage`           | The turn finished. |
 | `error`       | `message`                           | The turn failed. `message` is safe to show to the visitor. |
 

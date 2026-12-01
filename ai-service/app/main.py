@@ -19,7 +19,7 @@ async def _build_knowledge_base() -> None:
     try:
         await knowledge_base.build()
     except Exception:
-        logger.exception("Building the knowledge base failed — /health/ready stays 503")
+        logger.exception("Dense index build failed; keeping the keyword index")
 
 
 @asynccontextmanager
@@ -34,12 +34,18 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     )
     if not settings.GROQ_API_KEY.get_secret_value():
         logger.warning("GROQ_API_KEY is not set — chat requests will return 503")
-    # Build in the background so the process answers /health immediately; /health/ready flips
-    # once the index is in place (embedding the corpus takes a few seconds on CPU).
-    build_task = asyncio.create_task(_build_knowledge_base())
-    yield
-    build_task.cancel()
-    await close_gateway_client()
+    # Make all portfolio content searchable before accepting the first chat.
+    await knowledge_base.build(lexical_only=True)
+    build_task = (
+        asyncio.create_task(_build_knowledge_base()) if settings.EMBEDDINGS_ENABLED else None
+    )
+    try:
+        yield
+    finally:
+        if build_task:
+            build_task.cancel()
+            await asyncio.gather(build_task, return_exceptions=True)
+        await close_gateway_client()
 
 
 def create_app() -> FastAPI:

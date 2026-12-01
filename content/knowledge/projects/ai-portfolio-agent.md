@@ -36,7 +36,7 @@ The model can call eleven tools — knowledge search, profile, projects, project
 experience, resume, GitHub activity, reading any of my GitHub repos in depth (README, files,
 languages), contact info, and sending me a message. Read tools run in
 parallel; the one write tool (sending a message) runs alone and only with details the visitor
-typed. Each reply ends with suggested follow-up questions.
+typed. Follow-up questions come from indexed interview answers and structured profile facts.
 
 ## What I learned
 

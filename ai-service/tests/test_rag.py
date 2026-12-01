@@ -140,3 +140,36 @@ async def test_knowledge_base_builds_from_repo_content(kb) -> None:  # type: ign
     assert kb.content.project("doc-qa-rag") is not None
     hits = kb.retriever.search("hybrid retrieval recall evaluation")
     assert any(h.chunk.project == "doc-qa-rag" for h in hits)
+
+
+def test_long_guide_lists_fit_in_citation_windows() -> None:
+    rows = [f"| {n} | A result from the project benchmark |" for n in range(50)]
+    doc = MarkdownDoc(doc_id="guide", title="Guide", body="## Metrics\n" + "\n".join(rows))
+    chunks = chunk_markdown(doc, max_chars=150)
+    assert all(len(chunk.body) <= 150 and chunk.section == "Metrics" for chunk in chunks)
+    assert [row for chunk in chunks for row in chunk.body.splitlines()] == rows
+
+
+def test_tokenizer_matches_plural_and_e_forms() -> None:
+    for a, b in [("services", "service"), ("messages", "message"), ("caching", "cache")]:
+        assert tokenize(a) == tokenize(b)
+    assert tokenize("node.js") == ["node.js"]
+
+
+def test_lead_in_line_stays_with_its_list() -> None:
+    items = "\n".join(f"- layer {n} checks the request before it reaches a tool" for n in range(20))
+    doc = MarkdownDoc(doc_id="guide", title="Guide", body=f"## Safety\n**Layers:**\n\n{items}")
+    chunks = chunk_markdown(doc, max_chars=300)
+    assert chunks[0].body.startswith("**Layers:**\n\n- layer 0")
+    assert all(len(c.body) > len("**Layers:**") for c in chunks)
+
+
+def test_split_table_repeats_its_header() -> None:
+    rows = "\n".join(f"| step {n} | saved {n} ms of latency per turn |" for n in range(30))
+    doc = MarkdownDoc(
+        doc_id="guide", title="Guide", body=f"## Costs\n| Measure | Effect |\n|---|---|\n{rows}"
+    )
+    chunks = chunk_markdown(doc, max_chars=200)
+    assert len(chunks) > 1
+    assert all(c.body.startswith("| Measure | Effect |\n|---|---|\n| step") for c in chunks)
+    assert all(len(c.body) <= 200 for c in chunks)

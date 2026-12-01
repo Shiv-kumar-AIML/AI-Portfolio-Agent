@@ -21,6 +21,8 @@ def get_llm_client() -> openai.AsyncOpenAI:
         api_key=api_key,
         base_url=settings.LLM_BASE_URL,
         timeout=settings.LLM_TIMEOUT_SECONDS,
-        # The agent loop handles rate limits itself by falling back to a smaller model.
-        max_retries=1,
+        # No client retries: on a 429 the SDK sleeps for Groq's Retry-After (17-25 s seen in
+        # production), which used up the whole agent turn. The agent loop handles rate limits
+        # itself by falling back to a smaller model at once.
+        max_retries=0,
     )

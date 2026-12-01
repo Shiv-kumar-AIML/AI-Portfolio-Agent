@@ -1,10 +1,18 @@
 import type { Socials } from '@/types'
 
 /**
- * Addresses for the mini-OS browser. GitHub and LinkedIn refuse to be shown inside other sites
- * (X-Frame-Options), so the owner's own pages there are drawn natively from our api; anything
- * else is tried in an iframe, and sites known to refuse get an "open in a real tab" page.
+ * Addresses for the mini-OS browser. Web pages run in the live browser (a real Chromium on our
+ * server, restyled to the OS theme — see remoteBrowser.ts). The owner's own GitHub and LinkedIn
+ * pages also have a simple view drawn from our api (`hasNativePage`), used when the visitor asks
+ * for it or the live browser is unavailable. For other pages `pageFor` picks a fallback: GitHub and
+ * LinkedIn refuse to be shown inside other sites (X-Frame-Options), so those get an "open in a real
+ * tab" page, and anything else is tried in an iframe.
+ *
+ * A deploy without the browser service builds with VITE_LIVE_BROWSER=off: then nothing tries the
+ * live browser, and every page gets its preview straight away (no "unavailable" notice).
  */
+
+export const LIVE_BROWSER = import.meta.env.VITE_LIVE_BROWSER !== 'off'
 
 export const NEW_TAB = 'shivos://newtab'
 
@@ -42,6 +50,35 @@ export function normalizeUrl(input: string, origin = window.location.origin): st
     return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null
   } catch {
     return null
+  }
+}
+
+// Never in the live browser: LinkedIn shows signed-out visitors a sign-in wall. The owner's profile
+// opens as the OS's own LinkedIn page; any other LinkedIn page only in a real tab. The browser
+// service refuses these hosts too (browser/src/allowlist.ts).
+const NEVER_LIVE = ['linkedin.com', 'lnkd.in']
+
+/** Pages the live (server-side) browser shows: any web page except our own site's files and LinkedIn. */
+export function isLiveUrl(url: string, origin = window.location.origin, live = LIVE_BROWSER): boolean {
+  if (!live || url === NEW_TAB) return false
+  try {
+    const u = new URL(url)
+    const host = u.hostname.toLowerCase()
+    if (NEVER_LIVE.some((d) => host === d || host.endsWith(`.${d}`))) return false
+    return u.origin !== origin
+  } catch {
+    return false
+  }
+}
+
+/** The owner's GitHub profile and repos and LinkedIn: they have a simple view in the OS's own UI. */
+export function hasNativePage(url: string, socials: Socials | undefined): boolean {
+  if (url === NEW_TAB) return false
+  try {
+    const { kind } = pageFor(url, socials)
+    return kind === 'github-profile' || kind === 'github-repo' || kind === 'linkedin'
+  } catch {
+    return false
   }
 }
 

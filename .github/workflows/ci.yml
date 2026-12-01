@@ -1,5 +1,5 @@
-# Runs every service's tests on main. Add a deploy job here with `needs: [ai-service, api, frontend]`
-# so nothing deploys unless all three pass.
+# Runs every service's tests on main. Nothing deploys from here: releases are built on a developer
+# machine by deploy/release.sh, which runs the same suites first (DEPLOY.md).
 name: ci
 
 on:
@@ -11,5 +11,7 @@ jobs:
     uses: ./.github/workflows/ai-service-tests.yml
   api:
     uses: ./.github/workflows/api-tests.yml
+  browser:
+    uses: ./.github/workflows/browser-tests.yml
   frontend:
     uses: ./.github/workflows/frontend-tests.yml

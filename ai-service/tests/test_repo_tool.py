@@ -33,13 +33,13 @@ async def test_returns_repo_details_with_a_readme_citation() -> None:
     assert result.sources[0]["snippet"].startswith("# Aureus")
 
 
-async def test_unknown_repo_returns_the_real_repo_names() -> None:
+async def test_unknown_repo_omits_unrelated_repositories() -> None:
     gateway = FakeGateway(
         error=GatewayError("404", status=404, payload={"available": ["aureus_rag", "BERU_AGENT"]})
     )
     result = await make_tool(gateway)({"repo": "nope"})
     assert not result.ok
-    assert result.data["availableRepos"] == ["aureus_rag", "BERU_AGENT"]
+    assert result.data == {"error": "There is no public repo named 'nope'."}
 
 
 async def test_github_outage_is_reported_as_data_not_raised() -> None:

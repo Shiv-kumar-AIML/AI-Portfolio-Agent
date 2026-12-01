@@ -27,9 +27,10 @@ import { useClock } from '@/components/LocalTimePill'
 import { Markdown } from '@/components/Markdown'
 import { useTheme } from '@/components/theme'
 import { NEW_TAB, normalizeUrl } from '@/lib/browserUrl'
+import { readTheme, RemoteBrowser } from '@/lib/remoteBrowser'
 import { cn } from '@/lib/utils'
 import type { AssistantMessage, Message, PublicProfile, UserMessage } from '@/types'
-import { Browser, useBrowserTabs } from './Browser'
+import { Browser, remoteTabId, useBrowserTabs, usesLive } from './Browser'
 import { TrafficLights, WINDOW_VARIANTS } from './chrome'
 
 /**
@@ -53,14 +54,6 @@ const QUESTIONS = {
   skills: 'What are your skills and tech stack?',
   experience: 'Walk me through your work experience.',
 }
-
-const initials = (name?: string) =>
-  (name ?? 'SK')
-    .split(/\s+/)
-    .map((p) => p[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase()
 
 // ---------------------------------------------------------------- typing the reply
 
@@ -266,14 +259,6 @@ function UserBubble({ message, seen }: { message: UserMessage; seen: boolean }) 
   )
 }
 
-function OwnerAvatar({ name }: { name?: string }) {
-  return (
-    <span className="grid size-7 shrink-0 place-items-center rounded-[4px] border-2 border-vx-edge bg-wood font-pixel text-[10px] font-bold text-white">
-      {initials(name)}
-    </span>
-  )
-}
-
 function CopyAnswer({ text }: { text: string }) {
   const [copied, setCopied] = useState(false)
   return (
@@ -299,14 +284,12 @@ function CopyAnswer({ text }: { text: string }) {
 
 function AssistantBubble({
   message,
-  name,
   isLast,
   busy,
   onRetry,
   onAsk,
 }: {
   message: AssistantMessage
-  name?: string
   isLast: boolean
   busy: boolean
   onRetry: () => void
@@ -320,7 +303,6 @@ function AssistantBubble({
       transition={{ type: 'spring', stiffness: 380, damping: 26 }}
       className="flex gap-2"
     >
-      <OwnerAvatar name={name} />
       <div className="min-w-0 max-w-[88%] space-y-2">
         {message.text && (
           <div className="vx-sm rounded-md bg-card px-3.5 py-2 text-sm sm:text-[15px]">
@@ -378,10 +360,9 @@ function AssistantBubble({
   )
 }
 
-function TypingBubble({ name }: { name?: string }) {
+function TypingBubble() {
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9 }} className="flex gap-2">
-      <OwnerAvatar name={name} />
       <div className="vx-sm flex items-center gap-1 rounded-md bg-card px-3.5 py-3">
         {[0, 1, 2].map((i) => (
           <motion.span
@@ -516,6 +497,41 @@ export function MiniOS({
     setWin((w) => (w === 'min' ? 'open' : w))
     setFront('messages')
   }
+  // the live browser behind it: one server-side Chromium session while the Browser has tabs
+  const remote = useMemo(() => new RemoteBrowser(), [])
+  useSyncExternalStore(remote.subscribe, remote.getVersion)
+  const { replace: replaceTabUrl, select: selectTab, navigate: navigateTab } = tabs
+  useEffect(() => {
+    remote.onNav = (key, url) => replaceTabUrl(Number(key.slice(1)), url)
+    remote.onPopup = openLink
+    // a link the live browser won't open but the OS shows itself (the owner's LinkedIn)
+    remote.onLocal = (key, url) => {
+      selectTab(Number(key.slice(1)))
+      navigateTab(url)
+    }
+  }, [remote, replaceTabUrl, selectTab, navigateTab, openLink])
+  useEffect(() => () => remote.disconnect(), [remote])
+  // live pages follow the OS theme (read after the theme class has been applied)
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const theme = readTheme(resolvedTheme === 'dark' ? 'dark' : 'light')
+      if (theme) remote.setTheme(theme)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [remote, resolvedTheme])
+  useEffect(() => {
+    if (!tabs.tabs.length) {
+      if (remote.status !== 'idle') remote.disconnect()
+      return
+    }
+    if (remote.status === 'unavailable' || remote.status === 'ended') return
+    for (const tab of tabs.tabs) {
+      if (usesLive(tab, profile?.socials)) remote.open(remoteTabId(tab), tab.history[tab.index])
+    }
+    remote.keepOnly(tabs.tabs.map(remoteTabId))
+    if (tabs.active) remote.focus(remoteTabId(tabs.active))
+  }, [remote, remote.status, tabs.tabs, tabs.active, profile?.socials])
+
   const chatActions = useChatActions()
   const osActions = useMemo(() => ({ ...chatActions, openLink }), [chatActions, openLink])
 
@@ -721,7 +737,6 @@ export function MiniOS({
               >
                 <TrafficLights closeLabel="Close conversation" onClose={close} onMinimize={() => setWin('min')} onMaximize={() => setWin((w) => (w === 'max' ? 'open' : 'max'))} />
                 <div className="flex min-w-0 flex-1 items-center justify-center gap-2 pr-12">
-                  <OwnerAvatar name={name} />
                   <div className="min-w-0 leading-tight">
                     <div className="truncate font-pixel text-sm font-semibold tracking-wide">{name ?? 'Shiv'}</div>
                     <div className="font-pixel text-[11px] text-white/85">
@@ -751,7 +766,6 @@ export function MiniOS({
                     <AssistantBubble
                       key={m.id}
                       message={m}
-                      name={name}
                       isLast={m === lastDeliveredAssistant && m === last}
                       busy={busy}
                       onRetry={onRetry}
@@ -759,7 +773,7 @@ export function MiniOS({
                     />
                   )
                 })}
-                <AnimatePresence>{live && <TypingBubble key="typing" name={name} />}</AnimatePresence>
+                <AnimatePresence>{live && <TypingBubble key="typing" />}</AnimatePresence>
               </div>
 
               <Composer live={live} busy={busy} onSend={ask} onStop={onStop} onDelivered={markDelivered} ownerFirstName={first} />
@@ -773,6 +787,7 @@ export function MiniOS({
             <Browser
               key="browser"
               tabs={tabs}
+              remote={remote}
               profile={profile}
               maximized={browserWin === 'max'}
               front={front === 'browser'}

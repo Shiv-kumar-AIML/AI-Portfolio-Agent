@@ -7,7 +7,7 @@ Each turn yields frames for the SSE stream (see docs/STREAM_CONTRACT.md):
   {"type": "tool_end", "id", "name", "ok"}
   {"type": "content", "delta"}                     visible reply text, as tokens arrive
   {"type": "sources", "sources": [...]}            RAG citations used this turn
-  {"type": "suggestions", "items": [...]}          follow-up chips written by the model
+  {"type": "suggestions", "items": [...]}          follow-up chips backed by portfolio content
   {"type": "done", "model", "steps", "usage"}
   {"type": "error", "message"}
 
@@ -25,10 +25,12 @@ from typing import Any
 
 import openai
 
+from app.agent.followups import grounded_questions
 from app.agent.suggestions import SuggestionStreamFilter
 from app.core.config import Settings, get_settings
 from app.core.logging import get_logger
 from app.prompts.system import build_system_prompt
+from app.rag.chunker import Chunk
 from app.schemas.chat import ChatMessage
 from app.tools.base import BaseTool, ToolResult
 
@@ -80,17 +82,26 @@ class AgentService:
         tools: dict[str, BaseTool],
         profile: dict[str, Any],
         settings: Settings | None = None,
+        chunks: list[Chunk] | None = None,
     ) -> None:
         self.client = client
         self.tools = tools
         self.profile = profile
+        self.chunks = chunks or []
         self.settings = settings or get_settings()
         self.usage = _Usage()
 
     def _initial_messages(self, history: list[ChatMessage]) -> list[dict[str, Any]]:
         recent = history[-self.settings.MAX_HISTORY_MESSAGES :]
+        s = self.settings
+        model_facts = (
+            f"This portfolio chat uses {s.LLM_MODEL} as its primary language model and "
+            f"{s.LLM_FALLBACK_MODEL} as its rate-limit fallback. Its configured embedding model "
+            f"is {s.EMBEDDING_MODEL}. Answer questions about these settings directly. "
+            "Other projects have their own models."
+        )
         return [
-            {"role": "system", "content": build_system_prompt(self.profile)},
+            {"role": "system", "content": build_system_prompt(self.profile) + "\n" + model_facts},
             *({"role": m.role, "content": m.content} for m in recent),
         ]
 
@@ -196,12 +207,23 @@ class AgentService:
 
     async def run(self, history: list[ChatMessage]) -> AsyncIterator[Frame]:
         s = self.settings
+        try:
+            async with asyncio.timeout(s.AGENT_TURN_MAX_SECONDS):
+                async for frame in self._run_model(history):
+                    yield frame
+        except TimeoutError:
+            yield {
+                "type": "error",
+                "message": "The assistant took too long to reply. Please retry.",
+            }
+
+    async def _run_model(self, history: list[ChatMessage]) -> AsyncIterator[Frame]:
+        s = self.settings
         messages = self._initial_messages(history)
         schemas = [tool.schema() for tool in self.tools.values()]
         deadline = time.monotonic() + s.AGENT_TURN_MAX_SECONDS
         model = s.LLM_MODEL
         sources: dict[str, dict[str, Any]] = {}
-        suggestions: list[str] = []
         any_visible = False
         tool_failures = 0
         steps = 0
@@ -241,7 +263,7 @@ class AgentService:
                 }
                 return
             except openai.BadRequestError as exc:
-                if _is_tool_use_failure(exc) and not step.streamed_visible:
+                if offer_tools and _is_tool_use_failure(exc) and not step.streamed_visible:
                     tool_failures += 1
                     logger.warning("Malformed tool call from %s (attempt %d)", model, tool_failures)
                     continue  # retry; after two failures the next round is offered no tools
@@ -261,7 +283,7 @@ class AgentService:
                 return
 
             steps += 1
-            remaining, step_suggestions = text_filter.finish()
+            remaining, _ = text_filter.finish()
             if remaining:
                 if not step.streamed_visible and any_visible:
                     remaining = "\n\n" + remaining.lstrip()
@@ -270,7 +292,6 @@ class AgentService:
             any_visible = any_visible or step.streamed_visible
 
             if not step.tool_calls:
-                suggestions = step_suggestions
                 break
 
             calls = step.tool_calls[:MAX_TOOL_CALLS_PER_STEP]
@@ -309,6 +330,9 @@ class AgentService:
             yield {"type": "content", "delta": EMPTY_REPLY}
         if sources:
             yield {"type": "sources", "sources": list(sources.values())[:MAX_SOURCES]}
+        suggestions = grounded_questions(
+            self.profile, self.chunks, sources, [m.content for m in history if m.role == "user"]
+        )
         if suggestions:
             yield {"type": "suggestions", "items": suggestions}
         yield {

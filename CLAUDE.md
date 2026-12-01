@@ -1,8 +1,8 @@
 # Project rules
 
-Three services plus shared content: `frontend/` (React + Vite + shadcn/ui), `api/` (Express + TS
-gateway), `ai-service/` (FastAPI agent + RAG), and `content/` (the owner's data). See README.md for
-the architecture.
+Four services plus shared content: `frontend/` (React + Vite + shadcn/ui), `api/` (Express + TS
+gateway), `ai-service/` (FastAPI agent + RAG), `browser/` (Playwright Chromium for the mini-OS
+browser), and `content/` (the owner's data). See README.md for the architecture.
 
 ## Content
 - `content/profile.json` and `content/knowledge/**/*.md` are the single source of truth for facts
@@ -51,11 +51,49 @@ the architecture.
 - Model text is rendered only through `<Markdown>` (no raw HTML). External links open with
   `rel="noopener noreferrer"`.
 - Links that leave the site use `<ExternalLink>` (`src/components/ExternalLink.tsx`): inside the
-  mini-OS it opens them in the OS browser. Which URLs get a native page (the owner's GitHub and
-  LinkedIn) and which get an iframe is decided in `src/lib/browserUrl.ts`.
+  mini-OS it opens them in the OS browser. Web pages there run in the live browser
+  (`src/lib/remoteBrowser.ts`); the previews used when it's unavailable are picked in
+  `src/lib/browserUrl.ts`.
 - Forms validate before submit, and a field's error clears as soon as the user types in it (see
   `ContactDialog.tsx`).
 - Browser storage access always goes through `src/lib/storage.ts` (guarded).
+- The landing sections below the fold live in `src/components/landing/` and take everything from
+  `profile.json`: a project's `caseStudy` (screens, features), `photos`, `agentDemo`, and `metrics` on
+  projects and jobs. A section with no data renders nothing. Their images go in `public/images/`,
+  as WebP and with names, emails and other people's data blurred out.
+
+## browser
+- Internal-only, like ai-service: no nginx route, no published port in production. Visitors reach it
+  through the api's WebSocket relay at `/api/browser` (`src/services/BrowserProxy.ts`: origin check,
+  per-IP limits), which adds `X-Internal-Service-Key`.
+- The protocol is `browser/src/protocol.ts` (zod-validated). Change it together with
+  `frontend/src/lib/remoteBrowser.ts`.
+- Top-level pages are limited to the allowlist (`browser/src/allowlist.ts`), and no request may reach a
+  private host. Never loosen either to "any URL": the browser runs on our server.
+- LinkedIn never opens in the live browser (`NEVER` in `allowlist.ts`, `NEVER_LIVE` in
+  `frontend/src/lib/browserUrl.ts`): the owner's profile is the OS's own LinkedIn page, other LinkedIn
+  pages open only in a real tab. Never sign the live browser in to any account.
+- Live pages are restyled to the mini-OS theme in `browser/src/theme.ts`: GitHub through its Primer
+  variables, every other site by mapping each element's own colours onto the palette. The script runs
+  inside every page — keep it valid plain JS (a test checks it parses).
+  The frontend sends the theme tokens from `index.css` (`readTheme`); only hex colours are accepted.
+- Keep the Docker image tag (`browser/Dockerfile`) equal to the `playwright` version in `package.json`.
+- It is optional in production: only with `LIVE_BROWSER=on` in `deploy/aws.env` (release tags end
+  in `-live`). Otherwise the frontend is built with `VITE_LIVE_BROWSER=off` (`LIVE_BROWSER` in
+  `src/lib/browserUrl.ts`) and never tries the live browser; the mini-OS must work fully on its
+  previews.
+- Checks: `npx tsc --noEmit`, `npm test`.
+
+## Deploy
+- Production is one EC2 server (steps in `DEPLOY.md`). Nothing is built on it: `deploy/release.sh`
+  runs every test suite (`deploy/run-tests.sh`), builds the images from the commit (git archive),
+  pushes them to ECR (`portfolio/*`, tagged with the commit) and has the server pull them. Roll back
+  with `deploy/release.sh deploy <tag>`.
+- The server's `content/`, compose file and nginx config are copied by `release.sh` from the same
+  commit. Never edit them on the server.
+- Cloudflare proxies the site; the compose nginx terminates TLS with a Cloudflare Origin Certificate
+  and restores the visitor's IP from `CF-Connecting-IP` for Cloudflare's ranges only
+  (`nginx/production.conf`). The api trusts exactly one hop (that nginx): never add another proxy.
 
 ## Process
 - Follow the existing patterns in each service before adding new ones.

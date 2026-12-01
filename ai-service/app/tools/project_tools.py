@@ -11,6 +11,9 @@ _DEEP_DIVE_MAX_CHARS = 4000
 
 
 class GetProjectsArgs(BaseModel):
+    show_list: bool = Field(
+        default=False, description="True only when the visitor explicitly wants a project list."
+    )
     tag: str | None = Field(
         default=None,
         description="Optional tag or technology to filter by, e.g. 'RAG' or 'PyTorch'.",
@@ -35,30 +38,32 @@ class GetProjectsTool(BaseTool):
         tag = args.get("tag")
         return f"Finding my {tag} projects…" if tag else "Loading my projects…"
 
-    async def run(self, tag: str | None = None, featured_only: bool = False) -> ToolResult:
+    async def run(
+        self, tag: str | None = None, featured_only: bool = False, show_list: bool = False
+    ) -> ToolResult:
         projects = list(self.ctx.kb.content.profile.get("projects", []))
         if featured_only:
             projects = [p for p in projects if p.get("featured")]
         note = None
         if tag:
             wanted = tag.strip().lower()
-            matching = [
+            projects = [
                 p
                 for p in projects
                 if any(wanted in t.lower() for t in [*p.get("tags", []), *p.get("stack", [])])
             ]
-            if matching:
-                projects = matching
-            else:
-                note = f"No project is tagged '{tag}'; showing all projects instead."
+            if not projects:
+                note = f"No project is tagged '{tag}'."
         data: dict[str, Any] = {"projects": projects}
         if note:
             data["note"] = note
-        return ToolResult(data=data, ui={"projects": projects})
+        return ToolResult(data=data, ui={"projects": projects} if show_list and projects else None)
 
 
 class GetProjectDetailsArgs(BaseModel):
-    slug: str = Field(description="The project's slug, as returned by get_projects.")
+    slug: str = Field(
+        description="The project's slug, from the project directory in the system prompt."
+    )
 
 
 class GetProjectDetailsTool(BaseTool):
@@ -86,8 +91,17 @@ class GetProjectDetailsTool(BaseTool):
             )
         doc = content.project_doc(project["slug"])
         write_up = doc.body[:_DEEP_DIVE_MAX_CHARS] if doc else None
+        data: dict[str, Any] = {
+            **project,
+            "writeUp": write_up or "No long-form write-up for this project yet.",
+        }
+        if doc and len(doc.body) > _DEEP_DIVE_MAX_CHARS:
+            data["note"] = (
+                "writeUp is only the beginning of a longer document. For anything it doesn't "
+                f"cover, call search_knowledge with project='{project['slug']}'."
+            )
         return ToolResult(
-            data={**project, "writeUp": write_up or "No long-form write-up for this project yet."},
+            data=data,
             ui=project,
             sources=(
                 [

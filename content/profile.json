@@ -1,20 +1,34 @@
 {
-  "_note": "PLACEHOLDER CONTENT — replace every value with your real info. The api serves this file and the ai-service indexes it for RAG; restart both (or call POST /api/admin/reindex) after editing.",
   "name": "Shiv Kumar",
   "firstName": "Shiv",
   "watermark": "Shivam",
   "title": "AI / ML Engineer",
   "tagline": "I build LLM agents, RAG systems and ML pipelines that ship to production.",
-  "location": "Dehradun, India",
+  "location": "Zirakpur, Punjab, India",
   "timezone": "Asia/Kolkata",
   "availability": "Open to full-time AI/ML Engineer roles and freelance projects",
   "avatar": "/avatar.svg",
-  "email": "you@example.com",
-  "bio": "AI/ML engineer focused on applied LLM systems: tool-using agents, retrieval-augmented generation, evaluation, and the backend plumbing that makes them reliable. I enjoy taking a model from a notebook to a monitored, containerised service.",
+  "linkedin": {
+    "headline": "Associate AI/ML Developer | Python | Machine Learning | Deep Learning | AGENTIC AI | RAG | OpenCV, PyTorch, LLM, Hugging Face | Computer Vision | 2025 Graduate (KUK University)",
+    "pronouns": "He/Him",
+    "location": "Chandigarh, India",
+    "connections": "166 connections",
+    "current": "Mind Roots",
+    "education": "Jai Prakash Mukand Lal Innovative Engineering & Technology",
+    "about": "I'm Shiv Kumar, a final-year B.Tech student in Computer Science Engineering with a specialization in Artificial Intelligence and Machine Learning from Kurukshetra University (Batch 2021–2025).\n\nI'm passionate about building practical AI and machine learning solutions that solve real-world problems.",
+    "topSkills": ["Python (Programming Language)", "Machine Learning", "Deep Learning", "OpenCV", "Scikit-Learn"]
+  },
+  "photos": {
+    "real": "/images/me.webp",
+    "anime": "/images/me-anime.webp",
+    "pixel": "/images/me-pixel.png"
+  },
+  "email": "shivam020930@gmail.com",
+  "bio": "AI/ML engineer with 1+ year of professional experience building and deploying production AI applications. I specialize in LLM-powered agents, retrieval-augmented generation and multimodal AI systems.",
   "highlights": [
-    "Built a production multi-tool LLM agent used daily by paying customers",
-    "Designed hybrid (BM25 + dense) retrieval pipelines with measurable recall gains",
-    "Comfortable across the stack: Python/FastAPI, Node/TypeScript, React, Docker"
+    "Built Dexter, a 63-tool agent for tradespeople.",
+    "Reduced dictation time to first word from 5.2 s to 0.9 s.",
+    "Retrieved relevant Aureus library results in the top five for 21 of 21 grounded test queries."
   ],
   "socials": {
     "github": "https://github.com/Shiv-kumar-AIML",
@@ -47,7 +61,11 @@
         "Transformers",
         "Embeddings & vector search",
         "XGBoost",
-        "Model fine-tuning"
+        "Model fine-tuning",
+        "TensorFlow / Keras",
+        "Computer Vision",
+        "OpenCV",
+        "NLP"
       ]
     },
     {
@@ -86,55 +104,181 @@
   ],
   "experience": [
     {
-      "company": "Example AI Startup",
-      "role": "AI Engineer",
-      "start": "2025-01",
+      "company": "Mind Roots",
+      "role": "Associate AI/ML Developer",
+      "start": "2025-11",
       "end": null,
-      "location": "Remote",
-      "summary": "Lead developer of an AI assistant inside a SaaS product.",
+      "summary": "Developed FastAPI AI microservices for business workflow automation and AI-powered trading education.",
       "highlights": [
-        "Designed a tool-calling agent loop with ~20 business tools and safe write semantics",
-        "Built the Python AI microservice behind an Express API gateway",
-        "Added streaming responses, conversation memory and suggestion chips"
+        "Reduced LLM cost by 21% in an eight-turn benchmark with cache-aware prompts.",
+        "Reduced dictation time to first word by 83%, from 5.2 s to 0.9 s.",
+        "Deployed services on AWS EC2, ECR, RDS and S3 with Docker, Nginx and GitHub Actions."
       ],
       "stack": [
         "Python",
         "FastAPI",
-        "OpenAI",
-        "PostgreSQL",
-        "Docker",
-        "React"
+        "AWS",
+        "Docker"
+      ],
+      "metrics": [
+        {
+          "label": "Faster dictation to first word (5.2 s → 0.9 s)",
+          "value": "83%"
+        },
+        {
+          "label": "Lower LLM cost in an eight-turn benchmark",
+          "value": "21%"
+        }
       ]
     },
     {
-      "company": "Example Analytics Co.",
-      "role": "Machine Learning Intern",
-      "start": "2024-06",
-      "end": "2024-12",
-      "location": "Bengaluru, India",
-      "summary": "Worked on demand-forecasting and classification models.",
+      "company": "Diginique TechLabs",
+      "role": "Summer Intern",
+      "start": "2024-07",
+      "end": "2024-10",
+      "summary": "Performed exploratory data analysis and machine learning for a recommendation system.",
       "highlights": [
-        "Improved forecast MAPE by 12% with gradient-boosted models and better features",
-        "Packaged models as REST services with automated retraining"
+        "Prepared drone imagery datasets for YOLO-based solar panel detection."
       ],
       "stack": [
-        "Python",
-        "scikit-learn",
-        "XGBoost",
-        "Airflow"
+        "YOLO"
       ]
     }
   ],
   "education": [
     {
-      "institution": "Example Institute of Technology",
-      "degree": "B.Tech, Computer Science",
-      "start": "2020",
-      "end": "2024",
-      "notes": "Specialisation in AI/ML"
+      "institution": "JMIETI, Kurukshetra University",
+      "degree": "B.Tech in Computer Science & Engineering (AI/ML)",
+      "start": "2021",
+      "end": "2025"
     }
   ],
   "projects": [
+    {
+      "slug": "ai-tradesman",
+      "title": "AI Tradesman — Dexter AI Agent",
+      "tagline": "Dexter drafts quotes and invoices from text, voice and images using progressive tool selection and confirmation gates.",
+      "tags": [
+        "LLM",
+        "Agents",
+        "Voice AI"
+      ],
+      "stack": [
+        "Python",
+        "FastAPI",
+        "OpenAI API",
+        "PostgreSQL"
+      ],
+      "metrics": [
+        {
+          "label": "Agent tools",
+          "value": "63"
+        },
+        {
+          "label": "Quote-flow token reduction",
+          "value": "35%"
+        }
+      ],
+      "year": 2026,
+      "featured": true,
+      "status": "professional",
+      "repositoryAccess": "Private client repository",
+      "links": {},
+      "image": "",
+      "caseStudy": {
+        "headline": "Dexter: the admin assistant for tradespeople",
+        "accent": "#1f4fa3",
+        "dark": false,
+        "cover": "/images/projects/ai-tradesman/landing.webp",
+        "features": [
+          "Sends the model only the tools a turn needs, not all 63",
+          "Asks for confirmation before it emails a customer or records a payment",
+          "Works from any customer record, or hands-free by voice"
+        ],
+        "screens": [
+          {
+            "src": "/images/projects/ai-tradesman/chat.webp",
+            "caption": "Finds loose ends across jobs and leads"
+          },
+          {
+            "src": "/images/projects/ai-tradesman/recs.webp",
+            "caption": "Recommendations become one-click actions"
+          },
+          {
+            "src": "/images/projects/ai-tradesman/customer.webp",
+            "caption": "Ask Dexter from any customer record"
+          },
+          {
+            "src": "/images/projects/ai-tradesman/voice.webp",
+            "caption": "Hands-free voice mode"
+          }
+        ]
+      }
+    },
+    {
+      "slug": "aureus-trading-academy",
+      "title": "Aureus — AI Trading Academy",
+      "tagline": "Trading education mentor with hybrid search over a PDF library, chart analysis and local text-to-speech.",
+      "tags": [
+        "RAG",
+        "LLM",
+        "Multimodal AI"
+      ],
+      "stack": [
+        "Python",
+        "FastAPI",
+        "OpenAI API",
+        "PostgreSQL",
+        "pgvector",
+        "PyMuPDF",
+        "Kokoro TTS"
+      ],
+      "metrics": [
+        {
+          "label": "Grounded queries with a top-5 hit",
+          "value": "21/21"
+        },
+        {
+          "label": "Mean reciprocal rank",
+          "value": "0.853"
+        }
+      ],
+      "year": 2026,
+      "featured": true,
+      "status": "professional",
+      "repositoryAccess": "Private client repository",
+      "links": {},
+      "image": "",
+      "caseStudy": {
+        "headline": "An AI trading mentor that cites its library",
+        "accent": "#c9a66b",
+        "dark": true,
+        "cover": "/images/projects/aureus-trading-academy/landing.webp",
+        "features": [
+          "Keyword and semantic search fused with reciprocal-rank fusion",
+          "Upload an MT4, MT5 or TradingView chart for analysis",
+          "A mentor that sits beside every lesson in the library"
+        ],
+        "screens": [
+          {
+            "src": "/images/projects/aureus-trading-academy/dashboard.webp",
+            "caption": "Daily Outlook, published before London opens"
+          },
+          {
+            "src": "/images/projects/aureus-trading-academy/ask.webp",
+            "caption": "Ask Aureus anything about trading"
+          },
+          {
+            "src": "/images/projects/aureus-trading-academy/chart.webp",
+            "caption": "Upload a chart for AI analysis"
+          },
+          {
+            "src": "/images/projects/aureus-trading-academy/library.webp",
+            "caption": "Library volumes with the mentor beside them"
+          }
+        ]
+      }
+    },
     {
       "slug": "ai-portfolio-agent",
       "title": "AI Portfolio Agent",
@@ -345,8 +489,10 @@
       ],
       "stack": [
         "Python",
-        "YOLO (Ultralytics)",
-        "OpenCV"
+        "YOLOv8",
+        "PyTorch",
+        "OpenCV",
+        "Hungarian Algorithm"
       ],
       "metrics": [],
       "links": {
@@ -440,7 +586,7 @@
       ],
       "stack": [
         "Python",
-        "PyTorch",
+        "TensorFlow / Keras",
         "OpenCV",
         "Streamlit",
         "Twilio"
@@ -501,12 +647,59 @@
       "image": ""
     }
   ],
-  "achievements": [
-    "Placeholder: hackathon win / Kaggle medal / publication",
-    "Placeholder: certification or open-source contribution"
-  ],
-  "funFacts": [
-    "Placeholder: I trek in the Himalayas on weekends",
-    "Placeholder: favourite paper is 'Attention Is All You Need'"
-  ]
+  "achievements": [],
+  "funFacts": [],
+  "agentDemo": {
+    "question": "How does your RAG work?",
+    "steps": [
+      {
+        "kind": "thinking",
+        "text": "choosing a tool for this question"
+      },
+      {
+        "kind": "tool",
+        "text": "tool_start  search_knowledge  query=\"hybrid retrieval RAG\""
+      },
+      {
+        "kind": "info",
+        "text": "Searching my notes for “hybrid retrieval RAG”…"
+      },
+      {
+        "kind": "info",
+        "text": "bm25    top 20 candidates"
+      },
+      {
+        "kind": "info",
+        "text": "dense   top 20 candidates   (bge-small-en-v1.5)"
+      },
+      {
+        "kind": "info",
+        "text": "rrf     fused by rank → top 5"
+      },
+      {
+        "kind": "hit",
+        "text": "Aureus — 10. RAG retrieval: hybrid search + RRF"
+      },
+      {
+        "kind": "hit",
+        "text": "Aureus — 9. RAG ingestion: parsing and chunking"
+      },
+      {
+        "kind": "tool",
+        "text": "tool_end  ok"
+      },
+      {
+        "kind": "answer",
+        "text": "I search two ways at once: BM25 for exact words like library names, and embeddings for meaning. Reciprocal-rank fusion merges both lists, so a passage they agree on wins, and I cite what I used."
+      },
+      {
+        "kind": "meta",
+        "text": "sources 2   chip “Aureus — Explain your RAG pipeline end to end.”"
+      },
+      {
+        "kind": "done",
+        "text": "done · 2 steps"
+      }
+    ]
+  }
 }

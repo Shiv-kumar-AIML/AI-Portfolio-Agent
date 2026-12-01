@@ -4,12 +4,9 @@ title: Recruiter FAQ
 
 # Recruiter FAQ
 
-> PLACEHOLDER answers — edit them to your real situation.
-
 ## Are you available right now?
 
-Yes. I'm open to full-time AI/ML Engineer roles and to freelance projects. My notice period is
-placeholder (e.g. 30 days).
+Yes. I'm open to full-time AI/ML Engineer roles and to freelance projects.
 
 ## Remote or on-site?
 

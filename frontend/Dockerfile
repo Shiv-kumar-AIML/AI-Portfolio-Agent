@@ -11,18 +11,15 @@ CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
 
 # ---- build ----
 FROM base AS build
+# "off" when the deploy runs without the browser service (deploy/release.sh sets it)
+ARG VITE_LIVE_BROWSER=on
+ENV VITE_LIVE_BROWSER=$VITE_LIVE_BROWSER
 COPY . .
 RUN npm run build
 
 # ---- production: static files only; the edge nginx (nginx/production.conf) routes /api to the api ----
 FROM nginx:1.27-alpine AS production
 COPY --from=build /app/dist /usr/share/nginx/html
-RUN printf '%s\n' \
-    'server {' \
-    '    listen 80;' \
-    '    root /usr/share/nginx/html;' \
-    '    location /assets/ { expires 1y; add_header Cache-Control "public, immutable"; }' \
-    '    location / { try_files $uri $uri/ /index.html; add_header Cache-Control "no-cache"; }' \
-    '}' > /etc/nginx/conf.d/default.conf
+COPY nginx.conf /etc/nginx/conf.d/default.conf
 EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]
