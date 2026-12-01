@@ -16,7 +16,18 @@
     "current": "Mind Roots",
     "education": "Jai Prakash Mukand Lal Innovative Engineering & Technology",
     "about": "I'm Shiv Kumar, a final-year B.Tech student in Computer Science Engineering with a specialization in Artificial Intelligence and Machine Learning from Kurukshetra University (Batch 2021–2025).\n\nI'm passionate about building practical AI and machine learning solutions that solve real-world problems.",
-    "topSkills": ["Python (Programming Language)", "Machine Learning", "Deep Learning", "OpenCV", "Scikit-Learn"]
+    "topSkills": ["Python (Programming Language)", "Machine Learning", "Deep Learning", "OpenCV", "Scikit-Learn"],
+    "banner": "/images/linkedin-banner.webp",
+    "followers": "169 followers",
+    "featured": { "title": "Shiv_Kumar_Resume.pdf", "subtitle": "Resume · PDF" },
+    "activity": [
+      {
+        "repost": "Shiv Kumar reposted this",
+        "author": "Mind Roots",
+        "text": "🚀 Introducing LoopCourt — Our In-House IoT Sports Technology Innovation!",
+        "image": "/images/linkedin-loopcourt.webp"
+      }
+    ]
   },
   "photos": {
     "real": "/images/me.webp",

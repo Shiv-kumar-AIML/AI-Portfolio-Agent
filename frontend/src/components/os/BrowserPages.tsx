@@ -320,7 +320,11 @@ function LinkedinPage({ url, profile, reloads }: { url: string; profile: PublicP
         <LinkedinIcon className="size-3.5 text-[#0a66c2]" /> LinkedIn only shows profiles to signed-in members — this is the same profile, built from its data.
       </p>
       <section className="overflow-hidden rounded-md border-2 border-vx-edge bg-card">
-        <div className="h-20 bg-gradient-to-r from-sky-600 via-blue-700 to-indigo-800 sm:h-24" />
+        {li.banner ? (
+          <img src={li.banner} alt="" className="h-24 w-full object-cover sm:h-32" />
+        ) : (
+          <div className="h-20 bg-gradient-to-r from-sky-600 via-blue-700 to-indigo-800 sm:h-24" />
+        )}
         <div className="space-y-2 px-4 pb-4 sm:px-6">
           <div className="-mt-10 size-20 overflow-hidden rounded-full border-4 border-card bg-wood sm:size-24">
             {profile.avatar ? (
@@ -390,6 +394,44 @@ function LinkedinPage({ url, profile, reloads }: { url: string; profile: PublicP
         <section className="space-y-2">
           <h2 className="font-semibold sm:text-lg">Skills</h2>
           <SkillsCard data={data} />
+        </section>
+      )}
+      {li.featured && profile.resumeUrl && (
+        <section className="space-y-2 rounded-md border-2 border-vx-edge bg-card p-4 sm:px-6">
+          <h2 className="font-semibold sm:text-lg">Featured</h2>
+          <a
+            href={profile.resumeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="vx-sm vx-press flex items-center gap-3 bg-background p-3 text-left"
+          >
+            <FileText className="size-8 shrink-0 text-[#0a66c2]" />
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-medium sm:text-[15px]">{li.featured.title}</span>
+              {li.featured.subtitle && <span className="block text-xs text-muted-foreground">{li.featured.subtitle}</span>}
+            </span>
+          </a>
+        </section>
+      )}
+      {li.activity && li.activity.length > 0 && (
+        <section className="space-y-2 rounded-md border-2 border-vx-edge bg-card p-4 sm:px-6">
+          <div className="flex items-baseline justify-between">
+            <h2 className="font-semibold sm:text-lg">Activity</h2>
+            {li.followers && <span className="text-xs text-muted-foreground sm:text-sm">{li.followers}</span>}
+          </div>
+          {li.activity.map((post, i) => (
+            <article key={i} className="vx-sm space-y-2 bg-background p-3">
+              {post.repost && <p className="text-[11px] text-muted-foreground sm:text-xs">{post.repost}</p>}
+              <div className="flex items-center gap-2">
+                <span className="grid size-8 shrink-0 place-items-center rounded-md bg-wood text-[10px] font-bold text-white">
+                  {post.author ? initials(post.author) : ''}
+                </span>
+                {post.author && <span className="text-sm font-medium sm:text-[15px]">{post.author}</span>}
+              </div>
+              {post.text && <p className="text-sm leading-relaxed sm:text-[15px]">{post.text}</p>}
+              {post.image && <img src={post.image} alt="" className="w-full rounded-md" loading="lazy" />}
+            </article>
+          ))}
         </section>
       )}
     </div>

@@ -170,6 +170,10 @@ export interface LinkedinProfile {
   education?: string
   about?: string
   topSkills?: string[]
+  banner?: string
+  followers?: string
+  featured?: { title: string; subtitle?: string } | null
+  activity?: Array<{ repost?: string; author?: string; text?: string; image?: string }>
 }
 
 export interface GithubActivity {
