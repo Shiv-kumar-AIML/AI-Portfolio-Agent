@@ -10,3 +10,7 @@ __pycache__/
 .DS_Store
 .vscode/
 .idea/
+
+# AWS release settings (deploy/release.sh)
+deploy/aws.env
+AWS_SETUP_STEPS.md

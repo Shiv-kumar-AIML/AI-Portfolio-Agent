@@ -102,6 +102,8 @@ CI runs all three on every PR (`.github/workflows/`).
 
 ## Deploy
 
-Run `docker compose -f docker-compose.production.yml up -d --build` on any VM. Only nginx
-(`nginx/production.conf`) is published, on port 80. Put TLS in front of it (Caddy, Cloudflare,
-or the commented 443 block in that file).
+One EC2 server, with images built on your machine and pulled from Amazon ECR:
+`deploy/release.sh` tests, builds, pushes and deploys the current commit, and
+`deploy/release.sh deploy <tag>` rolls back. The one-time server setup (Docker, DNS, HTTPS, secrets)
+is in [DEPLOY.md](DEPLOY.md). The live browser is off there unless `LIVE_BROWSER=on` in
+`deploy/aws.env` (it needs ~1.5 GB more RAM).

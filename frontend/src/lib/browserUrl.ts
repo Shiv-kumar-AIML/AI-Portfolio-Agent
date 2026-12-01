@@ -7,7 +7,12 @@ import type { Socials } from '@/types'
  * for it or the live browser is unavailable. For other pages `pageFor` picks a fallback: GitHub and
  * LinkedIn refuse to be shown inside other sites (X-Frame-Options), so those get an "open in a real
  * tab" page, and anything else is tried in an iframe.
+ *
+ * A deploy without the browser service builds with VITE_LIVE_BROWSER=off: then nothing tries the
+ * live browser, and every page gets its preview straight away (no "unavailable" notice).
  */
+
+export const LIVE_BROWSER = import.meta.env.VITE_LIVE_BROWSER !== 'off'
 
 export const NEW_TAB = 'shivos://newtab'
 
@@ -49,8 +54,8 @@ export function normalizeUrl(input: string, origin = window.location.origin): st
 }
 
 /** Pages the live (server-side) browser shows: any web page except our own site's files. */
-export function isLiveUrl(url: string, origin = window.location.origin): boolean {
-  if (url === NEW_TAB) return false
+export function isLiveUrl(url: string, origin = window.location.origin, live = LIVE_BROWSER): boolean {
+  if (!live || url === NEW_TAB) return false
   try {
     return new URL(url).origin !== origin
   } catch {

@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowRight, Globe, LayoutTemplate, Lock, Plus, RotateCw, SquareArrowOutUpRight, X } from 'lucide-react'
 import { motion, useDragControls } from 'motion/react'
 import { useCallback, useState, type RefObject } from 'react'
-import { hasNativePage, isLiveUrl, NEW_TAB, normalizeUrl, prettyUrl } from '@/lib/browserUrl'
+import { hasNativePage, isLiveUrl, LIVE_BROWSER, NEW_TAB, normalizeUrl, prettyUrl } from '@/lib/browserUrl'
 import type { RemoteBrowser } from '@/lib/remoteBrowser'
 import { cn } from '@/lib/utils'
 import type { PublicProfile, Socials } from '@/types'
@@ -171,7 +171,8 @@ export function Browser({
   const key = active ? remoteTabId(active) : ''
   const wantsLive = !!active && usesLive(active, profile?.socials)
   const live = wantsLive && remote.status !== 'unavailable'
-  const native = !!active && hasNativePage(url, profile?.socials)
+  // the simple/live switch only makes sense when there is a live browser to switch to
+  const native = LIVE_BROWSER && !!active && hasNativePage(url, profile?.socials)
   const osName = `${profile?.firstName ?? 'Shiv'}OS`
   const simple = !!active && native && viewOf(active) === 'simple'
   const state = live ? remote.tabs.get(key) : undefined

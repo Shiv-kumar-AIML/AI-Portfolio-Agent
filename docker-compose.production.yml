@@ -1,9 +1,20 @@
-# Production: docker compose -f docker-compose.production.yml up -d --build
+# Production (AWS EC2) — setup steps in DEPLOY.md.
+#
+# Nothing is built on the server: deploy/release.sh builds the images on a developer machine,
+# pushes them to Amazon ECR and has the server pull them by tag. It also copies this file,
+# nginx/production.conf and content/ here. The root .env next to this file holds:
+#   POSTGRES_PASSWORD  you set it once (see .env.example)
+#   ECR_REGISTRY       e.g. 123456789012.dkr.ecr.ap-southeast-2.amazonaws.com   (release.sh sets it)
+#   IMAGE_TAG          the git commit the images were built from, "-live" when they include the
+#                      live browser                                             (release.sh sets it)
+#   LIVE_BROWSER / COMPOSE_PROFILES   set by release.sh from the tag
 #
 # Only nginx is published. ai-service, browser, postgres and the api's /internal routes live on the
 # private Docker network. Secrets come from api/.env, ai-service/.env and browser/.env on the server
-# (never committed);
-# POSTGRES_PASSWORD comes from the root .env (see .env.example).
+# (never committed).
+#
+# The live browser (the `browser` service, ~1.5 GB RAM) is off unless LIVE_BROWSER=on in
+# deploy/aws.env: the mini-OS then shows its own GitHub/LinkedIn views and previews.
 name: portfolio
 
 services:
@@ -24,9 +35,7 @@ services:
     networks: [portfolio]
 
   api:
-    build:
-      context: ./api
-      target: production
+    image: ${ECR_REGISTRY:?set ECR_REGISTRY in .env (deploy/release.sh does)}/portfolio/api:${IMAGE_TAG:?set IMAGE_TAG in .env (deploy/release.sh does)}
     restart: unless-stopped
     env_file: ./api/.env
     environment:
@@ -34,7 +43,8 @@ services:
       - PORT=5010
       - DATABASE_URL=postgresql://portfolio:${POSTGRES_PASSWORD}@postgres:5432/portfolio
       - AI_SERVICE_URL=http://ai-service:8000
-      - BROWSER_SERVICE_URL=ws://browser:8090
+      # Empty unless LIVE_BROWSER is set: the api then answers /api/browser with 503.
+      - BROWSER_SERVICE_URL=${LIVE_BROWSER:+ws://browser:8090}
       - CONTENT_DIR=/content
       # Swagger stays off in production whatever api/.env says.
       - ENABLE_API_DOCS=false
@@ -46,8 +56,7 @@ services:
     networks: [portfolio]
 
   ai-service:
-    build:
-      context: ./ai-service
+    image: ${ECR_REGISTRY}/portfolio/ai-service:${IMAGE_TAG}
     restart: unless-stopped
     env_file: ./ai-service/.env
     environment:
@@ -61,11 +70,11 @@ services:
     # No `ports:` on purpose — see nginx/production.conf.
     networks: [portfolio]
 
-  # Live Chromium for the mini-OS browser. Internal only, like ai-service.
+  # Live Chromium for the mini-OS browser. Internal only, like ai-service. Only started with
+  # COMPOSE_PROFILES=live-browser, which release.sh sets for a "-live" tag.
   browser:
-    build:
-      context: ./browser
-      target: production
+    profiles: [live-browser]
+    image: ${ECR_REGISTRY}/portfolio/browser:${IMAGE_TAG}
     restart: unless-stopped
     init: true
     shm_size: 1gb
@@ -83,10 +92,9 @@ services:
     # No `ports:` on purpose — see nginx/production.conf.
     networks: [portfolio]
 
+  # Built with VITE_LIVE_BROWSER matching the tag (release.sh passes it).
   frontend:
-    build:
-      context: ./frontend
-      target: production
+    image: ${ECR_REGISTRY}/portfolio/frontend:${IMAGE_TAG}
     restart: unless-stopped
     networks: [portfolio]
 
@@ -94,12 +102,13 @@ services:
     image: nginx:1.27-alpine
     restart: unless-stopped
     ports:
-      # HTTP_PORT (root .env) only for a machine where 80 is taken; a server keeps 80.
-      - "${HTTP_PORT:-80}:80"
-      # - "443:443"
+      - "80:80"
+      - "443:443"
     volumes:
+      # release.sh writes it with the site's domain filled in (DOMAIN in deploy/aws.env).
       - ./nginx/production.conf:/etc/nginx/conf.d/default.conf:ro
-      # - /etc/letsencrypt:/etc/letsencrypt:ro
+      # The Cloudflare Origin Certificate: cert.pem + key.pem (DEPLOY.md, "HTTPS").
+      - /etc/ssl/portfolio:/etc/nginx/certs:ro
     depends_on:
       api:
         condition: service_healthy

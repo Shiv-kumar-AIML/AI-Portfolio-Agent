@@ -75,7 +75,22 @@ browser), and `content/` (the owner's data). See README.md for the architecture.
   inside every page — keep it valid plain JS (a test checks it parses).
   The frontend sends the theme tokens from `index.css` (`readTheme`); only hex colours are accepted.
 - Keep the Docker image tag (`browser/Dockerfile`) equal to the `playwright` version in `package.json`.
+- It is optional in production: only with `LIVE_BROWSER=on` in `deploy/aws.env` (release tags end
+  in `-live`). Otherwise the frontend is built with `VITE_LIVE_BROWSER=off` (`LIVE_BROWSER` in
+  `src/lib/browserUrl.ts`) and never tries the live browser; the mini-OS must work fully on its
+  previews.
 - Checks: `npx tsc --noEmit`, `npm test`.
+
+## Deploy
+- Production is one EC2 server (steps in `DEPLOY.md`). Nothing is built on it: `deploy/release.sh`
+  runs every test suite (`deploy/run-tests.sh`), builds the images from the commit (git archive),
+  pushes them to ECR (`portfolio/*`, tagged with the commit) and has the server pull them. Roll back
+  with `deploy/release.sh deploy <tag>`.
+- The server's `content/`, compose file and nginx config are copied by `release.sh` from the same
+  commit. Never edit them on the server.
+- Cloudflare proxies the site; the compose nginx terminates TLS with a Cloudflare Origin Certificate
+  and restores the visitor's IP from `CF-Connecting-IP` for Cloudflare's ranges only
+  (`nginx/production.conf`). The api trusts exactly one hop (that nginx): never add another proxy.
 
 ## Process
 - Follow the existing patterns in each service before adding new ones.

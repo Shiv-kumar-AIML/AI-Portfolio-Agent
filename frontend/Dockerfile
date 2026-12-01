@@ -11,6 +11,9 @@ CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
 
 # ---- build ----
 FROM base AS build
+# "off" when the deploy runs without the browser service (deploy/release.sh sets it)
+ARG VITE_LIVE_BROWSER=on
+ENV VITE_LIVE_BROWSER=$VITE_LIVE_BROWSER
 COPY . .
 RUN npm run build
 

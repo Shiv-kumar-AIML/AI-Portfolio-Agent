@@ -1,5 +1,5 @@
-# Runs every service's tests on main. Add a deploy job here with
-# `needs: [ai-service, api, browser, frontend]` so nothing deploys unless all of them pass.
+# Runs every service's tests on main. Nothing deploys from here: releases are built on a developer
+# machine by deploy/release.sh, which runs the same suites first (DEPLOY.md).
 name: ci
 
 on:
