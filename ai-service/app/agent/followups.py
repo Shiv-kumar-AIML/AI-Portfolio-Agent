@@ -154,18 +154,6 @@ def grounded_questions(
                     _terms("stack", "technologies", "tech", "built with"),
                 )
             )
-        # Then projects that share a tag with this one, closest first.
-        tags = {t.lower() for t in project.get("tags", [])}
-        related = [
-            p
-            for p in projects
-            if p["slug"] != slug
-            and p.get("tagline")
-            and tags & {t.lower() for t in p.get("tags", [])}
-        ]
-        related.sort(key=lambda p: len(tags & {t.lower() for t in p.get("tags", [])}), reverse=True)
-        candidates.extend(_project_intro(p) for p in related)
-        candidates.extend(_project_intro(p) for p in by_depth if p["slug"] != slug)
     else:
         general = [_project_intro(p) for p in by_depth]
         for job in profile.get("experience", []):

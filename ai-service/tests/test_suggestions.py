@@ -107,10 +107,8 @@ def test_followups_skip_what_was_just_asked_or_answered() -> None:
 def test_followups_stay_on_topic_without_a_guide() -> None:
     from app.agent.followups import grounded_questions
 
-    # A project with no guide: its stack was cited, so suggest a project sharing its tag.
-    items = grounded_questions(_profile(), [], ["profile#project-padel"], ["what is padel"])
-    assert items[0] == "What does Crash Detection do?"
-    assert not any("Acme" in i or "Padel" in i for i in items)
+    # When this project's material is exhausted, omit chips about other projects.
+    assert grounded_questions(_profile(), [], ["profile#project-padel"], ["what is padel"]) == []
     # After one job, the other job comes first.
     items = grounded_questions(_profile(), [], ["profile#exp-Acme"], ["your experience"])
     assert items[0] == "What did you work on at Initech?"

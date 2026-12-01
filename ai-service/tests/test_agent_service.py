@@ -41,7 +41,7 @@ async def test_plain_answer_streams_text_and_suggestions(kb) -> None:  # type: i
 async def test_tool_call_emits_card_then_answer(kb) -> None:  # type: ignore[no-untyped-def]
     llm = FakeLLM(
         [
-            tool_call_chunks([("c1", "get_projects", '{"tag": "RAG"}')]),
+            tool_call_chunks([("c1", "get_projects", '{"tag": "RAG", "show_list": true}')]),
             text_chunks("Here are my RAG projects."),
         ]
     )
@@ -56,6 +56,28 @@ async def test_tool_call_emits_card_then_answer(kb) -> None:  # type: ignore[no-
     second = llm.calls[1]["messages"]
     assert second[-2]["tool_calls"][0]["function"]["name"] == "get_projects"
     assert second[-1]["role"] == "tool" and json.loads(second[-1]["content"])["projects"]
+
+
+async def test_single_project_lookup_emits_only_its_detail_card(kb) -> None:  # type: ignore[no-untyped-def]
+    gateway = AsyncMock()
+    gateway.github_activity.return_value = {"allRepos": [{"name": "other"}]}
+    llm = FakeLLM(
+        [
+            tool_call_chunks(
+                [
+                    ("list", "get_projects", "{}"),
+                    ("github", "get_github_activity", "{}"),
+                    ("detail", "get_project_details", '{"slug":"ai-business-assistant"}'),
+                ]
+            ),
+            text_chunks("Here is the project."),
+        ]
+    )
+    frames = await _collect(_agent(kb, llm, gateway), "Tell me about AI Business Assistant")
+    cards = [frame for frame in frames if frame["type"] == "tool_result"]
+    assert [(card["card"], card["data"]["slug"]) for card in cards] == [
+        ("project", "ai-business-assistant")
+    ]
 
 
 async def test_search_knowledge_collects_sources(kb) -> None:  # type: ignore[no-untyped-def]

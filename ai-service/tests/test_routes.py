@@ -1,5 +1,4 @@
 import json
-import time
 
 import pytest
 from fastapi.testclient import TestClient
@@ -15,12 +14,7 @@ KEY = {"X-Internal-Service-Key": "test-internal-key-0123456789abcdef"}
 @pytest.fixture
 def client():  # type: ignore[no-untyped-def]
     with TestClient(app) as c:
-        # lifespan builds the knowledge base in the background (on the app's own loop); wait for it
-        deadline = time.monotonic() + 20
-        while not knowledge_base.ready and time.monotonic() < deadline:
-            c.get("/health")
-            time.sleep(0.05)
-        assert knowledge_base.ready, "knowledge base did not build"
+        assert knowledge_base.ready
         yield c
 
 

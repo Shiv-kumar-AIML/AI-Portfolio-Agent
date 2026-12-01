@@ -80,9 +80,14 @@ class KnowledgeBase:
         )
         return Snapshot(content=content, retriever=retriever, built_at=time.time())
 
-    async def build(self, embedder: Embedder | None = None) -> Snapshot:
+    async def build(
+        self, embedder: Embedder | None = None, *, lexical_only: bool = False
+    ) -> Snapshot:
         async with self._lock:
-            snapshot = await asyncio.to_thread(self._build_sync, get_settings(), embedder)
+            settings = get_settings()
+            if lexical_only:
+                settings = settings.model_copy(update={"EMBEDDINGS_ENABLED": False})
+            snapshot = await asyncio.to_thread(self._build_sync, settings, embedder)
             self._snapshot = snapshot
             return snapshot
 

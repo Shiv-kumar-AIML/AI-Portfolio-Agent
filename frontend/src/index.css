@@ -163,8 +163,8 @@
   color: transparent;
   background-image: linear-gradient(
     to bottom,
-    color-mix(in oklch, var(--foreground) 6%, transparent) 20%,
-    color-mix(in oklch, var(--foreground) 3%, transparent) 80%
+    color-mix(in oklch, var(--foreground) 7%, transparent) 20%,
+    color-mix(in oklch, var(--foreground) 4%, transparent) 80%
   );
   -webkit-background-clip: text;
   background-clip: text;

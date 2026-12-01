@@ -12,7 +12,7 @@ from app.tools.context import ToolContext
 class GetRepoDetailsArgs(BaseModel):
     repo: str = Field(
         description=(
-            "Exact repository name, as listed in get_github_activity's allRepos "
+            "Exact repository name from the requested public project link "
             "(e.g. the name of a repo, not a URL)."
         ),
         min_length=1,
@@ -25,8 +25,7 @@ class GetRepoDetailsTool(BaseTool):
     description = (
         "Read one of the owner's public GitHub repositories: its README, file structure, languages, "
         "topics and dates. Use when a visitor asks how a specific project works, what it is built "
-        "with, or about code that is not covered by get_project_details. Call get_github_activity "
-        "first if you don't know the exact repo name — its allRepos lists every repo."
+        "with, or about code in its linked public repository. Never guess a private project's repo."
     )
     args_schema: ClassVar[type[BaseModel]] = GetRepoDetailsArgs
 
@@ -45,7 +44,6 @@ class GetRepoDetailsTool(BaseTool):
                 return ToolResult(
                     data={
                         "error": f"There is no public repo named '{repo}'.",
-                        "availableRepos": exc.payload.get("available", []),
                     },
                     ok=False,
                 )

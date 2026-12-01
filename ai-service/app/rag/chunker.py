@@ -229,6 +229,7 @@ def chunk_profile(profile: dict[str, Any]) -> list[Chunk]:
                     f"Project: {project.get('title', '')} ({project.get('year', '')}, "
                     f"{project.get('status', '')})",
                     project.get("tagline", ""),
+                    project.get("repositoryAccess", ""),
                     f"Tags: {', '.join(project.get('tags', []))}",
                     f"Stack: {', '.join(project.get('stack', []))}",
                     f"Metrics: {metrics}" if metrics else "",
