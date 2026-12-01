@@ -171,6 +171,8 @@ deploy_tag() {
   ssh "${SSH_OPTS[@]}" "$TARGET" \
     "REGISTRY='$REGISTRY' TAG='$tag' SERVER_DIR='$SERVER_DIR' COMPOSE_FILE='$COMPOSE_FILE' DOMAIN='$DOMAIN' bash -s" <<'REMOTE'
 set -euo pipefail
+# This script reaches bash on its stdin: any command here that reads stdin (`docker compose exec`)
+# must get </dev/null, or it swallows the rest of the script and the deploy silently stops there.
 cd "$SERVER_DIR"
 LIVE=""
 [[ "$TAG" == *-live ]] && LIVE=on
@@ -191,7 +193,7 @@ C="docker compose -f $COMPOSE_FILE"
 mkdir -p backups
 if [[ -f "$COMPOSE_FILE" ]] && [[ -n "$($C ps -q postgres 2>/dev/null)" ]]; then
   echo "💾 Backing up the database..."
-  $C exec -T postgres pg_dump -U portfolio -Fc portfolio > "backups/pre-deploy-$(date +%Y%m%d-%H%M%S)-$TAG.dump"
+  $C exec -T postgres pg_dump -U portfolio -Fc portfolio </dev/null > "backups/pre-deploy-$(date +%Y%m%d-%H%M%S)-$TAG.dump"
   { ls -1t backups/pre-deploy-*.dump 2>/dev/null || true; } | tail -n +11 | xargs -r rm -f
 else
   echo "ℹ️  No database running yet — no pre-deploy backup this time."
@@ -237,7 +239,7 @@ for i in $(seq 1 60); do
   sleep 3
 done
 
-$C exec -T nginx nginx -t && $C exec -T nginx nginx -s reload
+$C exec -T nginx nginx -t </dev/null && $C exec -T nginx nginx -s reload </dev/null
 docker image prune -f >/dev/null
 $C ps
 echo "✅ Production is on $TAG (previous: ${PREVIOUS:-none})."
