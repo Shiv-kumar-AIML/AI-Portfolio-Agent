@@ -1,4 +1,4 @@
-import { BookOpen, FileText, Folder, FolderGit2, GitFork, Globe, Loader2, MapPin, ShieldOff, SquareArrowOutUpRight, Star } from 'lucide-react'
+import { BookOpen, Building2, FileText, Folder, FolderGit2, GitFork, Globe, GraduationCap, Loader2, MapPin, ShieldOff, SquareArrowOutUpRight, Star } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { GithubIcon, LinkedinIcon, socialLinks } from '@/components/BrandIcons'
 import { ExperienceCard } from '@/components/cards/ExperienceCard'
@@ -311,6 +311,9 @@ function LinkedinPage({ url, profile, reloads }: { url: string; profile: PublicP
   const { data, error } = useData('about', fetchAbout, reloads)
   if (error) return <Failed error={error} url={url} />
   if (!data || !profile) return <Loading />
+  const li = data.linkedin ?? {}
+  const location = li.location || profile.location
+  const about = li.about || data.bio
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-3 sm:p-5">
       <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground sm:text-xs">
@@ -326,25 +329,55 @@ function LinkedinPage({ url, profile, reloads }: { url: string; profile: PublicP
               <span className="grid size-full place-items-center font-pixel text-2xl font-bold text-white">{initials(profile.name)}</span>
             )}
           </div>
-          <h1 className="font-heading text-lg font-semibold sm:text-xl md:text-2xl">{profile.name}</h1>
-          <p className="text-sm sm:text-base">{profile.title}</p>
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            <h1 className="font-heading text-lg font-semibold sm:text-xl md:text-2xl">{profile.name}</h1>
+            {li.pronouns && <span className="text-xs text-muted-foreground sm:text-sm">{li.pronouns}</span>}
+          </div>
+          <p className="text-sm sm:text-base">{li.headline || profile.title}</p>
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground sm:text-sm">
-            {profile.location && (
+            {location && (
               <span className="inline-flex items-center gap-1">
-                <MapPin className="size-3.5" /> {profile.location}
+                <MapPin className="size-3.5" /> {location}
               </span>
             )}
+            {li.connections && <span className="font-medium text-[#0a66c2]">{li.connections}</span>}
             {profile.availability && <span className="text-emerald-600 dark:text-emerald-400">{profile.availability}</span>}
           </p>
+          {(li.current || li.education) && (
+            <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm">
+              {li.current && (
+                <span className="inline-flex items-center gap-1.5">
+                  <Building2 className="size-3.5 text-muted-foreground" /> {li.current}
+                </span>
+              )}
+              {li.education && (
+                <span className="inline-flex items-center gap-1.5">
+                  <GraduationCap className="size-3.5 text-muted-foreground" /> {li.education}
+                </span>
+              )}
+            </p>
+          )}
           <RealSiteLink href={url} className="bg-[#0a66c2] text-white">
             Connect on LinkedIn
           </RealSiteLink>
         </div>
       </section>
-      {data.bio && (
+      {li.topSkills && li.topSkills.length > 0 && (
+        <section className="space-y-2 rounded-md border-2 border-vx-edge bg-card p-4 sm:px-6">
+          <h2 className="font-semibold sm:text-lg">Top skills</h2>
+          <div className="flex flex-wrap gap-2">
+            {li.topSkills.map((s) => (
+              <span key={s} className="vx-sm bg-background px-2.5 py-1 text-xs sm:text-[13px]">
+                {s}
+              </span>
+            ))}
+          </div>
+        </section>
+      )}
+      {about && (
         <section className="space-y-2 rounded-md border-2 border-vx-edge bg-card p-4 sm:px-6">
           <h2 className="font-semibold sm:text-lg">About</h2>
-          <p className="text-sm leading-relaxed whitespace-pre-line sm:text-[15px]">{data.bio}</p>
+          <p className="text-sm leading-relaxed whitespace-pre-line sm:text-[15px]">{about}</p>
         </section>
       )}
       {(data.experience.length > 0 || data.education.length > 0) && (

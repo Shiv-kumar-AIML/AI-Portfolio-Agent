@@ -56,7 +56,7 @@ describe('GET /api/about', () => {
   it('serves bio, experience, education and skills', async () => {
     const res = await request(app).get('/api/about');
     expect(res.status).toBe(200);
-    expect(Object.keys(res.body).sort()).toEqual(['bio', 'education', 'experience', 'skills']);
+    expect(Object.keys(res.body).sort()).toEqual(['bio', 'education', 'experience', 'linkedin', 'skills']);
     expect(Array.isArray(res.body.experience)).toBe(true);
   });
 });

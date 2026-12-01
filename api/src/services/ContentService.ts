@@ -59,5 +59,7 @@ export const getAbout = () => {
     experience: p.experience || [],
     education: p.education || [],
     skills: p.skills || [],
+    // the ShivOS LinkedIn view mirrors the owner's real LinkedIn header (profile.json → linkedin)
+    linkedin: p.linkedin || null,
   };
 };

@@ -157,6 +157,19 @@ export interface About {
   experience: Job[]
   education: Education[]
   skills: SkillGroup[]
+  linkedin?: LinkedinProfile | null
+}
+
+/** The owner's real LinkedIn header, shown on the ShivOS LinkedIn page (profile.json → linkedin). */
+export interface LinkedinProfile {
+  headline?: string
+  pronouns?: string
+  location?: string
+  connections?: string
+  current?: string
+  education?: string
+  about?: string
+  topSkills?: string[]
 }
 
 export interface GithubActivity {
