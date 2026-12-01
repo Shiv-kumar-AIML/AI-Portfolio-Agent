@@ -1,4 +1,5 @@
 import { wsUrl } from '@/lib/api'
+import { isLiveUrl } from '@/lib/browserUrl'
 
 /**
  * Client for the live browser: a real Chromium on our server (browser/ service, relayed by the api
@@ -99,6 +100,8 @@ export class RemoteBrowser {
 
   onNav: (tab: string, url: string) => void = () => {}
   onPopup: (url: string) => void = () => {}
+  /** The live page tried to go somewhere only the OS shows (see isLiveUrl): show it in that tab. */
+  onLocal: (tab: string, url: string) => void = () => {}
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener)
@@ -186,6 +189,11 @@ export class RemoteBrowser {
         }
         break
       case 'blocked': {
+        // A link in the live page to a page the OS shows itself (the owner's LinkedIn): open it there
+        if (!isLiveUrl(message.url)) {
+          this.onLocal(message.tab, message.url)
+          break
+        }
         const tab = this.tabs.get(message.tab)
         this.tabs.set(message.tab, { url: '', title: '', canBack: false, canForward: false, ...tab, loading: false, blocked: message.url })
         break

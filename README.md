@@ -79,7 +79,8 @@ cd frontend && npm install && npm run dev                                  # :51
   `send_message`, which saves to Postgres and can notify a Discord or Slack webhook.
 - **Live browser**: the mini-OS has a real browser. Each visitor gets an isolated Chromium context
   on the server, its screen streamed as JPEG frames and their mouse and keyboard replayed. It only
-  opens GitHub, LinkedIn and the hosts of the links in `profile.json` (plus `BROWSER_EXTRA_HOSTS`),
+  opens GitHub and the hosts of the links in `profile.json` (plus `BROWSER_EXTRA_HOSTS`), never LinkedIn
+  (the owner's profile shows as the OS's own page),
   never anything on the server's own network, and sessions are capped, idle-timed-out and limited
   per IP. When it's busy or down, the mini-OS shows previews built from the api instead.
 - **Gateway**: per-IP burst and daily chat limits, zod validation, a contact-form honeypot,

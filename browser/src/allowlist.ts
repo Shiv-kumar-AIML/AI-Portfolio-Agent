@@ -4,11 +4,18 @@ import { config, contentDir } from './config';
 
 /**
  * Where the remote browser may go. It runs on our server, so it must not become an open proxy:
- * top-level pages are limited to GitHub, LinkedIn, the hosts of the owner's own links in
- * profile.json, and BROWSER_EXTRA_HOSTS. (Images, scripts and other subresources load from anywhere.)
+ * top-level pages are limited to GitHub, YouTube, the hosts of the owner's own links in profile.json,
+ * and BROWSER_EXTRA_HOSTS. (Images, scripts and other subresources load from anywhere.)
+ *
+ * LinkedIn is NEVER opened, whatever profile.json or BROWSER_EXTRA_HOSTS say: signed out it is a
+ * sign-in wall, and a signed-in session here would be anyone's to use. The mini-OS shows the owner's
+ * profile as its own page instead (frontend/src/lib/browserUrl.ts, NEVER_LIVE).
  */
 
-const ALWAYS = ['github.com', 'linkedin.com','youtube.com'];
+const ALWAYS = ['github.com', 'youtube.com'];
+const NEVER = ['linkedin.com', 'lnkd.in'];
+
+const matches = (host: string, domain: string) => host === domain || host.endsWith(`.${domain}`);
 
 type Profile = {
   socials?: Record<string, string>;
@@ -29,7 +36,9 @@ export function hostsFromProfile(profile: Profile, extra: string[] = []): string
     ...Object.values(profile.socials || {}),
     ...(profile.projects || []).flatMap((p) => Object.values(p.links || {})),
   ];
-  return [...new Set([...ALWAYS, ...links.map(hostOf), ...extra].filter(Boolean))];
+  return [...new Set([...ALWAYS, ...links.map(hostOf), ...extra].filter(Boolean))].filter(
+    (host) => !NEVER.some((d) => matches(host, d))
+  );
 }
 
 export function isAllowed(url: string, hosts: string[]): boolean {
@@ -42,7 +51,8 @@ export function isAllowed(url: string, hosts: string[]): boolean {
   if (parsed.href === 'about:blank') return true;
   if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false;
   const host = parsed.hostname.toLowerCase();
-  return hosts.some((h) => host === h || host.endsWith(`.${h}`));
+  if (NEVER.some((d) => matches(host, d))) return false;
+  return hosts.some((h) => matches(host, h));
 }
 
 /**

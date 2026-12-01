@@ -69,6 +69,21 @@ describe('RemoteBrowser', () => {
     expect(busy.status).toBe('idle')
   })
 
+  it('hands a link the live browser refused back to the OS when the OS shows that page itself', () => {
+    const remote = new RemoteBrowser()
+    const local: string[] = []
+    remote.onLocal = (tab, url) => local.push(`${tab} ${url}`)
+    remote.open('t1', 'https://github.com/octo')
+    FakeSocket.last.receive({ t: 'ready' })
+    FakeSocket.last.receive({ t: 'blocked', tab: 't1', url: 'https://www.linkedin.com/in/octo' })
+    expect(local).toEqual(['t1 https://www.linkedin.com/in/octo'])
+    expect(remote.tabs.get('t1')?.blocked).toBeUndefined()
+
+    FakeSocket.last.receive({ t: 'blocked', tab: 't1', url: 'https://example.com/' })
+    expect(local).toHaveLength(1)
+    expect(remote.tabs.get('t1')?.blocked).toBe('https://example.com/')
+  })
+
   it('sends the theme first, and again only when it changes', () => {
     const remote = new RemoteBrowser()
     const theme = { mode: 'dark' as const, colors: { background: '#000', foreground: '#fff', card: '#111', muted: '#222', mutedForeground: '#999', border: '#333', primary: '#4fb3bb', primaryForeground: '#000', wood: '#e39a62', edge: '#000' } }
@@ -101,5 +116,11 @@ describe('frames and live URLs', () => {
     expect(isLiveUrl('https://github.com/octo', 'http://localhost:5173')).toBe(true)
     expect(isLiveUrl('http://localhost:5173/resume.pdf', 'http://localhost:5173')).toBe(false)
     expect(isLiveUrl(NEW_TAB, 'http://localhost:5173')).toBe(false)
+  })
+
+  it('never sends LinkedIn to the live browser (its sign-in wall)', () => {
+    expect(isLiveUrl('https://www.linkedin.com/in/octo', 'http://localhost:5173', true)).toBe(false)
+    expect(isLiveUrl('https://in.linkedin.com/in/someone', 'http://localhost:5173', true)).toBe(false)
+    expect(isLiveUrl('https://lnkd.in/abc', 'http://localhost:5173', true)).toBe(false)
   })
 })

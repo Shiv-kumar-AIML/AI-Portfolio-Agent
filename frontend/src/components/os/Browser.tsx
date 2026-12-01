@@ -172,7 +172,7 @@ export function Browser({
   const wantsLive = !!active && usesLive(active, profile?.socials)
   const live = wantsLive && remote.status !== 'unavailable'
   // the simple/live switch only makes sense when there is a live browser to switch to
-  const native = LIVE_BROWSER && !!active && hasNativePage(url, profile?.socials)
+  const native = LIVE_BROWSER && !!active && hasNativePage(url, profile?.socials) && isLiveUrl(url)
   const osName = `${profile?.firstName ?? 'Shiv'}OS`
   const simple = !!active && native && viewOf(active) === 'simple'
   const state = live ? remote.tabs.get(key) : undefined

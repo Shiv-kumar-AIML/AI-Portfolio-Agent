@@ -53,11 +53,19 @@ export function normalizeUrl(input: string, origin = window.location.origin): st
   }
 }
 
-/** Pages the live (server-side) browser shows: any web page except our own site's files. */
+// Never in the live browser: LinkedIn shows signed-out visitors a sign-in wall. The owner's profile
+// opens as the OS's own LinkedIn page; any other LinkedIn page only in a real tab. The browser
+// service refuses these hosts too (browser/src/allowlist.ts).
+const NEVER_LIVE = ['linkedin.com', 'lnkd.in']
+
+/** Pages the live (server-side) browser shows: any web page except our own site's files and LinkedIn. */
 export function isLiveUrl(url: string, origin = window.location.origin, live = LIVE_BROWSER): boolean {
   if (!live || url === NEW_TAB) return false
   try {
-    return new URL(url).origin !== origin
+    const u = new URL(url)
+    const host = u.hostname.toLowerCase()
+    if (NEVER_LIVE.some((d) => host === d || host.endsWith(`.${d}`))) return false
+    return u.origin !== origin
   } catch {
     return false
   }

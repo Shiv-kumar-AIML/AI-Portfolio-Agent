@@ -9,12 +9,22 @@ const profile = {
 describe('allowlist', () => {
   const hosts = hostsFromProfile(profile, ['docs.example.com']);
 
-  it('allows GitHub, LinkedIn, the profile link hosts and extra hosts (with subdomains)', () => {
+  it('allows GitHub, the profile link hosts and extra hosts (with subdomains)', () => {
     expect(isAllowed('https://github.com/octo/rag', hosts)).toBe(true);
     expect(isAllowed('https://gist.github.com/octo', hosts)).toBe(true);
-    expect(isAllowed('https://www.linkedin.com/in/octo', hosts)).toBe(true);
     expect(isAllowed('https://rag-demo.vercel.app/chat', hosts)).toBe(true);
     expect(isAllowed('https://docs.example.com/', hosts)).toBe(true);
+  });
+
+  it('never opens LinkedIn, even when the profile or the extra hosts list it', () => {
+    const withLinkedin = hostsFromProfile(profile, ['linkedin.com', 'www.linkedin.com']);
+    expect(withLinkedin.some((h) => h.includes('linkedin'))).toBe(false);
+    for (const list of [hosts, withLinkedin, ['linkedin.com']]) {
+      expect(isAllowed('https://www.linkedin.com/in/octo', list)).toBe(false);
+      expect(isAllowed('https://linkedin.com/feed', list)).toBe(false);
+      expect(isAllowed('https://in.linkedin.com/in/someone', list)).toBe(false);
+      expect(isAllowed('https://lnkd.in/abc', list)).toBe(false);
+    }
   });
 
   it('refuses every other host, look-alikes and non-web schemes', () => {

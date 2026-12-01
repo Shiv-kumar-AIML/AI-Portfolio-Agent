@@ -520,11 +520,16 @@ export function MiniOS({
   // the live browser behind it: one server-side Chromium session while the Browser has tabs
   const remote = useMemo(() => new RemoteBrowser(), [])
   useSyncExternalStore(remote.subscribe, remote.getVersion)
-  const { replace: replaceTabUrl } = tabs
+  const { replace: replaceTabUrl, select: selectTab, navigate: navigateTab } = tabs
   useEffect(() => {
     remote.onNav = (key, url) => replaceTabUrl(Number(key.slice(1)), url)
     remote.onPopup = openLink
-  }, [remote, replaceTabUrl, openLink])
+    // a link the live browser won't open but the OS shows itself (the owner's LinkedIn)
+    remote.onLocal = (key, url) => {
+      selectTab(Number(key.slice(1)))
+      navigateTab(url)
+    }
+  }, [remote, replaceTabUrl, selectTab, navigateTab, openLink])
   useEffect(() => () => remote.disconnect(), [remote])
   // live pages follow the OS theme (read after the theme class has been applied)
   useEffect(() => {

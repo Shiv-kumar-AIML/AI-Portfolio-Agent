@@ -70,6 +70,9 @@ browser), and `content/` (the owner's data). See README.md for the architecture.
   `frontend/src/lib/remoteBrowser.ts`.
 - Top-level pages are limited to the allowlist (`browser/src/allowlist.ts`), and no request may reach a
   private host. Never loosen either to "any URL": the browser runs on our server.
+- LinkedIn never opens in the live browser (`NEVER` in `allowlist.ts`, `NEVER_LIVE` in
+  `frontend/src/lib/browserUrl.ts`): the owner's profile is the OS's own LinkedIn page, other LinkedIn
+  pages open only in a real tab. Never sign the live browser in to any account.
 - Live pages are restyled to the mini-OS theme in `browser/src/theme.ts`: GitHub through its Primer
   variables, every other site by mapping each element's own colours onto the palette. The script runs
   inside every page — keep it valid plain JS (a test checks it parses).
