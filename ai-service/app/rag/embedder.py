@@ -7,6 +7,8 @@ import numpy.typing as npt
 
 Matrix = npt.NDArray[np.float32]
 
+EMBED_BATCH_SIZE = 16
+
 
 class Embedder(Protocol):
     def embed_documents(self, texts: list[str]) -> Matrix: ...
@@ -29,7 +31,11 @@ class FastEmbedEmbedder:
         self._model = TextEmbedding(model_name=model_name, cache_dir=cache_dir)
 
     def embed_documents(self, texts: list[str]) -> Matrix:
-        return _normalize(np.array(list(self._model.passage_embed(texts)), dtype=np.float32))
+        # Small batches: fastembed's default (256) makes onnxruntime hold the activations of the
+        # whole batch at once — ~1.6 GB peak for this knowledge base, enough for the kernel to
+        # kill the service on a 2 GB server. 16 keeps the peak small and costs little speed.
+        vectors = self._model.passage_embed(texts, batch_size=EMBED_BATCH_SIZE)
+        return _normalize(np.array(list(vectors), dtype=np.float32))
 
     def embed_query(self, text: str) -> Matrix:
         vectors = _normalize(np.array(list(self._model.query_embed(text)), dtype=np.float32))
