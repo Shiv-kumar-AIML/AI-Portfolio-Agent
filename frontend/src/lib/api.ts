@@ -1,5 +1,5 @@
 import { createSseParser } from '@/lib/sse'
-import type { About, GithubActivity, Project, PublicProfile, RepoDetails, StreamFrame } from '@/types'
+import type { About, GithubActivity, Project, PublicProfile, RagExplain, RepoDetails, StreamFrame } from '@/types'
 
 // Same-origin by default (nginx in production, the Vite proxy in dev).
 const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ?? ''
@@ -42,6 +42,17 @@ export const fetchProjects = () => getJson<Project[]>('/api/projects')
 export const fetchAbout = () => getJson<About>('/api/about')
 export const fetchGithub = () => getJson<GithubActivity>('/api/github')
 export const fetchRepo = (name: string) => getJson<RepoDetails>(`/api/github/repos/${encodeURIComponent(name)}`)
+
+/** Run one knowledge-base search and get every stage back (the RAG explorer). */
+export async function explainRag(query: string): Promise<RagExplain> {
+  const res = await fetch(`${API_BASE}/api/rag/explain`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query }),
+  })
+  if (!res.ok) throw await errorFrom(res)
+  return res.json() as Promise<RagExplain>
+}
 
 export async function sendContactForm(body: {
   name: string

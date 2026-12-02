@@ -8,17 +8,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { cn } from '@/lib/utils'
 import type { PublicProfile } from '@/types'
 
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .map((part) => part[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase()
-
 /**
- * Shared by the landing page and the chat: availability pill on the left, monogram (landing) or the
- * small avatar (chat — tapping it goes back home) in the middle, socials + theme on the right.
+ * Shared by the landing page and the chat: availability pill on the left, the small avatar in the
+ * middle in chat only (tapping it goes back home), socials + theme on the right.
  */
 export function TopBar({
   profile,
@@ -52,8 +44,8 @@ export function TopBar({
           <ChevronRight className="size-3.5 text-muted-foreground" />
         </motion.button>
 
-        <div className="absolute left-1/2 top-0 -translate-x-1/2">
-          {inChat ? (
+        {inChat && (
+          <div className="absolute left-1/2 top-0 -translate-x-1/2">
             <motion.button
               type="button"
               onClick={onHome}
@@ -69,17 +61,8 @@ export function TopBar({
                 draggable={false}
               />
             </motion.button>
-          ) : (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="vx flex size-12 items-center justify-center bg-wood font-pixel text-lg font-bold tracking-wide text-white sm:size-14 sm:text-xl"
-              aria-label={profile?.name}
-            >
-              {profile ? initials(profile.name) : ''}
-            </motion.div>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Home: the live local-time pill (the sun/moon on the page is the theme switch there).
             Chat: new chat, socials and the theme switch. */}

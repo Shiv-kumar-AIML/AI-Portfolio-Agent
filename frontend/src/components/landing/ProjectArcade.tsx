@@ -151,16 +151,35 @@ function Arcade({ projects }: { projects: Project[] }) {
                   choose(0)
                 }}
                 aria-pressed={on}
-                className={cn('lp-bob rounded-md border-2 border-[#0a0705] p-2.5 text-left transition-[transform,box-shadow] duration-300 sm:p-3')}
+                className={cn(
+                  'group flex flex-col rounded-t-lg rounded-b-sm border-2 border-[#0a0705] bg-[#3a2a20] px-2 pt-1.5 pb-2 text-left transition-[transform,box-shadow,background-color] duration-300 sm:px-2.5 sm:pb-2.5',
+                  on ? 'lp-bob bg-[#4a362a]' : 'hover:-translate-y-1 hover:bg-[#45332a]'
+                )}
                 style={{
-                  background: color,
-                  animationDelay: `${i * 0.3}s`,
-                  boxShadow: on ? `0 0 0 3px #f4e8d6, 0 10px 0 #0a0705, 0 0 26px ${color}` : '0 5px 0 #0a0705',
+                  boxShadow: on ? `0 0 0 2px #f4e8d6, 0 8px 0 #0a0705, 0 0 28px ${color}99` : '0 5px 0 #0a0705',
                 }}
               >
-                <span className="flex flex-col gap-0.5 rounded-sm border-2 border-[#0a0705] bg-[#f4e8d6] px-2.5 py-2">
-                  <span className="truncate font-pixel text-sm font-bold text-[#2b1d15] sm:text-base md:text-[17px]">{shortTitle(p.title)}</span>
-                  <span className="truncate text-[11px] text-[#5e4a3c] sm:text-xs">{p.tags.slice(0, 2).join(' · ')}</span>
+                {/* grip ridges along the top of the shell */}
+                <span aria-hidden="true" className="mb-1.5 flex items-center justify-between gap-2">
+                  <span className="h-1.5 flex-1 bg-[repeating-linear-gradient(90deg,#0a0705_0_2px,transparent_2px_6px)] opacity-60" />
+                  <span
+                    className={cn(
+                      'font-pixel text-[10px] leading-none sm:text-[11px] md:text-xs',
+                      on ? 'text-[#ffd27a]' : 'text-[#a8917c]'
+                    )}
+                  >
+                    {on ? '▶ LOADED' : String(i + 1).padStart(2, '0')}
+                  </span>
+                </span>
+                {/* the label */}
+                <span className="flex flex-1 flex-col overflow-hidden rounded-sm border-2 border-[#0a0705] bg-[#f4e8d6]">
+                  <span aria-hidden="true" className="h-2 sm:h-2.5" style={{ background: color }} />
+                  <span className="flex flex-1 flex-col gap-1 px-2.5 py-2">
+                    <span className="line-clamp-2 min-h-[2lh] font-pixel text-sm leading-tight font-bold text-[#2b1d15] sm:text-base md:text-[17px]">
+                      {shortTitle(p.title)}
+                    </span>
+                    <span className="truncate text-[11px] text-[#7a6555] sm:text-xs">{p.tags.slice(0, 2).join(' · ')}</span>
+                  </span>
                 </span>
               </button>
             )

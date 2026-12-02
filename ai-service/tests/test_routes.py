@@ -70,3 +70,15 @@ def test_model_answer_during_index_warmup(monkeypatch) -> None:  # type: ignore[
     ]
     assert internal.get_settings().LLM_MODEL in frames[0]["delta"]
     assert frames[-1]["steps"] == 0
+
+
+def test_rag_explain_returns_every_stage(client) -> None:  # type: ignore[no-untyped-def]
+    res = client.post("/internal/rag/explain", json={"query": "demand forecasting"}, headers=KEY)
+    assert res.status_code == 200
+    data = res.json()
+    assert data["terms"] == ["demand", "forecast"]
+    assert data["embedding"] is None and data["reranker"] is None  # both off in tests
+    assert data["bm25"] and data["fused"] and len(data["top"]) <= 5
+    assert data["top"][0]["id"].startswith(("profile#project-demand", "projects/demand"))
+    assert client.post("/internal/rag/explain", json={"query": ""}, headers=KEY).status_code == 422
+    assert client.post("/internal/rag/explain", json={"query": "x"}).status_code == 401

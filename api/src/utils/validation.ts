@@ -23,6 +23,10 @@ export const chatRequestSchema = z
     path: ['messages'],
   });
 
+export const ragExplainSchema = z.object({
+  query: z.string().trim().min(1, 'Type a question').max(200, 'Keep it under 200 characters'),
+});
+
 export const contactMessageSchema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(100),
   email: z.email('Enter a valid email address').max(200),

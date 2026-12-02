@@ -3,6 +3,7 @@ import os
 # Must be set before app settings are first read (get_settings is cached).
 os.environ.setdefault("ENVIRONMENT", "test")
 os.environ["EMBEDDINGS_ENABLED"] = "false"  # tests never download the embedding model
+os.environ["RERANKER_ENABLED"] = "false"  # ...nor the reranker
 os.environ["INTERNAL_SERVICE_KEY"] = "test-internal-key-0123456789abcdef"
 os.environ["GROQ_API_KEY"] = "test-groq-key"
 # A fixed copy of the content, so editing the real profile never breaks the tests.

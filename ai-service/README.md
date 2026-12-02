@@ -8,7 +8,7 @@ calls tools, with hybrid RAG over `../content`. Only the api gateway calls it, u
 app/
 ├── main.py                 app factory; builds the knowledge base in the background at startup
 ├── core/                   settings, logging, internal-key check
-├── api/routes/             /health, /health/ready, /internal/{chat/stream,reindex,search}
+├── api/routes/             /health, /health/ready, /internal/{chat/stream,reindex,search,rag/explain}
 ├── services/
 │   ├── agent_service.py    the agent loop (streaming, parallel reads / serial writes, fallbacks)
 │   ├── llm_client.py       OpenAI SDK pointed at Groq's OpenAI-compatible endpoint
@@ -19,7 +19,8 @@ app/
 │   ├── chunker.py          heading-aware markdown chunks + one chunk per profile entity
 │   ├── bm25.py             Okapi BM25 (lexical)
 │   ├── embedder.py         fastembed bge-small (dense, ONNX on CPU)
-│   ├── retriever.py        reciprocal-rank fusion of both rankings
+│   ├── reranker.py         fastembed cross-encoder (ms-marco MiniLM) for the final top k
+│   ├── retriever.py        reciprocal-rank fusion of both rankings, then rerank; trace() keeps every stage
 │   └── knowledge_base.py   the process-wide index, rebuilt on /internal/reindex
 ├── agent/suggestions.py    splits the model's <suggestions> block out of the stream
 └── prompts/system.py       the system prompt
@@ -52,4 +53,7 @@ uv run ruff check app tests && uv run ruff format --check app tests && uv run my
   (malformed tool call) is retried, and after two failures the model answers without tools.
 - **Debugging retrieval**: `POST /internal/search {"query": "..."}` (or `POST /api/admin/search`
   through the api) shows each hit's BM25 rank, dense rank and fused score.
+  `POST /internal/rag/explain {"query": "..."}` returns every stage (query terms, query embedding,
+  BM25 and dense top 20, RRF fusion, reranked top 5, timings). The landing page's RAG explorer
+  calls it through the public `POST /api/rag/explain`.
 - **Stream format**: see [docs/STREAM_CONTRACT.md](docs/STREAM_CONTRACT.md).

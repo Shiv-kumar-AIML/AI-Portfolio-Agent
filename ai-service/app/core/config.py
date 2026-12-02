@@ -50,6 +50,10 @@ class Settings(BaseSettings):
     # would be re-downloaded on every start. Keep it next to the service instead (gitignored).
     FASTEMBED_CACHE_DIR: str = str(_SERVICE_DIR / ".cache" / "fastembed")
     RAG_TOP_K: int = 5
+    # Cross-encoder that reorders the fused candidates (~80 MB, baked into the image like the
+    # embedding model). Off → the fused order is final.
+    RERANKER_ENABLED: bool = True
+    RERANKER_MODEL: str = "Xenova/ms-marco-MiniLM-L-6-v2"
 
     @property
     def is_development(self) -> bool:

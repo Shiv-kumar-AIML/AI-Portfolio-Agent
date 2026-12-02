@@ -8,6 +8,7 @@ import chatRoutes from './routes/chat';
 import contactRoutes from './routes/contact';
 import internalRoutes from './routes/internal';
 import profileRoutes from './routes/profile';
+import ragRoutes from './routes/rag';
 import { attachBrowserProxy } from './services/BrowserProxy';
 import swaggerSpec from './swagger';
 
@@ -44,6 +45,7 @@ if (process.env.ENABLE_API_DOCS === 'true') {
 
 app.use('/api', profileRoutes);
 app.use('/api/chat', chatRoutes);
+app.use('/api/rag', ragRoutes);
 app.use('/api/contact', contactRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/internal', internalRoutes);

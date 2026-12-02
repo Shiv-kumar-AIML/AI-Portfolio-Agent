@@ -26,6 +26,12 @@ browser), and `content/` (the owner's data). See README.md for the architecture.
   `agent_service.py`, `frontend/src/types.ts` and `frontend/src/lib/chatState.ts`.
 - **The prompt** (`app/prompts/system.py`) takes the owner's name from the profile and must use no
   hardcoded names.
+- **Retrieval** is BM25 + dense → RRF → cross-encoder rerank, all in `HybridRetriever.trace()`
+  (`app/rag/retriever.py`); `search()` (the chat's tool) and the landing page's RAG explorer
+  (`/internal/rag/explain` ← public `/api/rag/explain`) both run it, so the explorer always shows
+  what the chat really does. Change retrieval only there. Every stage degrades instead of failing.
+  The embedding and reranker models are baked into `ai-service/Dockerfile`: change a model name in
+  `config.py` and the Dockerfile together.
 - ai-service is internal-only: no nginx route and no published port in production.
 - Checks: `uv run ruff check app tests`, `uv run ruff format --check app tests`, `uv run mypy app`
   (strict), `uv run pytest`. Tests never call Groq; use `FakeLLM` from `tests/conftest.py`.

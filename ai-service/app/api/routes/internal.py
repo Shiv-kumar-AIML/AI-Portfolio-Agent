@@ -1,5 +1,6 @@
 """Internal routes, called only by the api gateway with X-Internal-Service-Key."""
 
+import asyncio
 import json
 import re
 from collections.abc import AsyncIterator
@@ -7,11 +8,13 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
 
 from app.agent.followups import grounded_questions
 from app.core.config import get_settings
 from app.core.logging import get_logger
 from app.core.security import verify_internal_key
+from app.rag.chunker import Chunk
 from app.rag.knowledge_base import knowledge_base
 from app.schemas.chat import ChatRequest
 from app.services.agent_service import AgentService
@@ -142,4 +145,68 @@ async def search(body: dict[str, Any]) -> dict[str, Any]:
             }
             for h in hits
         ],
+    }
+
+
+class ExplainRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=200)
+
+
+_SNIPPET_CHARS = 320
+
+
+def _label(chunk: Chunk) -> dict[str, str]:
+    return {"id": chunk.id, "title": chunk.title, "section": chunk.section}
+
+
+@router.post("/rag/explain")
+async def rag_explain(body: ExplainRequest) -> dict[str, Any]:
+    """One search, with every stage kept: query terms, the query embedding, BM25 and dense top
+    candidates, the RRF fusion and the reranked top 5. Powers the landing page's RAG explorer."""
+    query = body.query.strip()
+    if not query:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "query is required")
+    if not knowledge_base.ready:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Knowledge base is still loading")
+    settings = get_settings()
+    retriever = knowledge_base.retriever
+    # CPU work (embedding + cross-encoder): keep it off the event loop.
+    trace = await asyncio.to_thread(retriever.trace, query, settings.RAG_TOP_K)
+    chunks = retriever.chunks
+    vector = trace.query_vector
+    bm25_rank = {i: r for r, (i, _) in enumerate(trace.lexical, start=1)}
+    dense_rank = {i: r for r, (i, _) in enumerate(trace.dense, start=1)}
+    return {
+        "query": query,
+        "corpus_chunks": len(chunks),
+        "terms": trace.terms,
+        "embedding": None
+        if vector is None
+        else {
+            "model": settings.EMBEDDING_MODEL,
+            "dims": int(vector.shape[0]),
+            "vector": [round(float(v), 3) for v in vector],
+        },
+        "reranker": settings.RERANKER_MODEL if trace.reranked else None,
+        "bm25": [{**_label(chunks[i]), "score": round(s, 3)} for i, s in trace.lexical],
+        "dense": [{**_label(chunks[i]), "score": round(s, 3)} for i, s in trace.dense],
+        "fused": [
+            {
+                **_label(chunks[i]),
+                "score": round(s, 5),
+                "bm25_rank": bm25_rank.get(i),
+                "dense_rank": dense_rank.get(i),
+            }
+            for i, s in trace.fused
+        ],
+        "top": [
+            {
+                **_label(h.chunk),
+                "snippet": h.chunk.body[:_SNIPPET_CHARS],
+                "fused_rank": h.fused_rank,
+                "rerank_score": None if h.rerank_score is None else round(h.rerank_score, 3),
+            }
+            for h in trace.hits
+        ],
+        "timings_ms": trace.timings_ms,
     }

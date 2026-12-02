@@ -34,4 +34,11 @@ export const contactLimiter = limiter(
   'Too many messages — please try again later.'
 );
 
+// The RAG explorer runs embedding + a cross-encoder on the ai-service's CPU (no LLM tokens).
+export const ragExplainLimiter = limiter(
+  60 * 1000,
+  num(process.env.RAG_EXPLAIN_RATE_LIMIT_PER_MINUTE, 10),
+  'Too many searches — please wait a moment.'
+);
+
 export const publicReadLimiter = limiter(60 * 1000, 120, 'Too many requests.');

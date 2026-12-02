@@ -32,6 +32,29 @@ export interface AgentDemo {
   steps: Array<{ kind: 'thinking' | 'tool' | 'info' | 'hit' | 'answer' | 'meta' | 'done'; text: string }>
 }
 
+/** One knowledge-base search with every stage kept (POST /api/rag/explain). */
+export interface RagChunkRef {
+  id: string
+  title: string
+  section: string
+}
+
+export interface RagExplain {
+  query: string
+  corpus_chunks: number
+  /** the query's BM25 terms: stopwords dropped, lightly stemmed */
+  terms: string[]
+  /** null while dense search is unavailable (BM25 only) */
+  embedding: { model: string; dims: number; vector: number[] } | null
+  /** the cross-encoder's name, null when the fused order was kept */
+  reranker: string | null
+  bm25: Array<RagChunkRef & { score: number }>
+  dense: Array<RagChunkRef & { score: number }>
+  fused: Array<RagChunkRef & { score: number; bm25_rank: number | null; dense_rank: number | null }>
+  top: Array<RagChunkRef & { snippet: string; fused_rank: number; rerank_score: number | null }>
+  timings_ms: Partial<Record<'bm25' | 'embed' | 'dense' | 'fuse' | 'rerank', number>>
+}
+
 export interface Metric {
   label: string
   value: string

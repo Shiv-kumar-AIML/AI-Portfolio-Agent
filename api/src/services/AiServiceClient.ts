@@ -18,12 +18,16 @@ export const openChatStream = (
     signal,
   });
 
-export const callAiService = async (path: '/internal/reindex' | '/internal/search', body: object = {}) => {
+export const callAiService = async (
+  path: '/internal/reindex' | '/internal/search' | '/internal/rag/explain',
+  body: object = {},
+  timeoutMs = 120_000 // a reindex re-embeds the whole corpus
+) => {
   const res = await fetch(`${aiServiceUrl()}${path}`, {
     method: 'POST',
     headers: headers(),
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(120_000), // a reindex re-embeds the whole corpus
+    signal: AbortSignal.timeout(timeoutMs),
   });
   const data = await res.json().catch(() => ({}));
   return { status: res.status, data };

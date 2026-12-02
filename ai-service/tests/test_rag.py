@@ -173,3 +173,41 @@ def test_split_table_repeats_its_header() -> None:
     assert len(chunks) > 1
     assert all(c.body.startswith("| Measure | Effect |\n|---|---|\n| step") for c in chunks)
     assert all(len(c.body) <= 200 for c in chunks)
+
+
+class _FakeReranker:
+    """Prefers passages that mention "react"."""
+
+    def score(self, query: str, texts: list[str]) -> list[float]:
+        return [1.0 if "react" in t else 0.0 for t in texts]
+
+
+def test_reranker_reorders_the_fused_candidates() -> None:
+    chunks = _chunks(["rag pipeline", "rag with react app", "forecast sales"])
+    plain = HybridRetriever(chunks, _FakeEmbedder())
+    reranked = HybridRetriever(chunks, _FakeEmbedder(), _FakeReranker())
+    assert plain.search("rag")[0].chunk.id == "0"
+    top = reranked.search("rag")[0]
+    assert top.chunk.id == "1" and top.rerank_score == 1.0 and top.fused_rank == 2
+
+
+def test_reranker_failure_keeps_the_fused_order() -> None:
+    class Broken(_FakeReranker):
+        def score(self, query: str, texts: list[str]) -> list[float]:
+            raise RuntimeError("model missing")
+
+    chunks = _chunks(["rag pipeline", "rag with react app"])
+    trace = HybridRetriever(chunks, _FakeEmbedder(), Broken()).trace("rag")
+    assert not trace.reranked
+    assert trace.hits[0].chunk.id == "0" and trace.hits[0].rerank_score is None
+
+
+def test_trace_keeps_every_stage() -> None:
+    trace = HybridRetriever(_chunks(["forecast sales", "rag pipeline"]), _FakeEmbedder()).trace(
+        "rag pipelines"
+    )
+    assert trace.terms == ["rag", "pipelin"]
+    assert trace.query_vector is not None
+    assert [i for i, _ in trace.lexical] == [1]
+    assert trace.dense[0][0] == 1 and trace.fused[0][0] == 1
+    assert set(trace.timings_ms) == {"bm25", "embed", "dense", "fuse", "rerank"}

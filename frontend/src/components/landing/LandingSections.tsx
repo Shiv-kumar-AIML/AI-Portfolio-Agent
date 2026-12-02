@@ -1,9 +1,9 @@
-import { AgentTrace } from './AgentTrace'
 import { CaseStudies } from './CaseStudies'
 import { HighScores } from './HighScores'
 import { LetsBuild } from './LetsBuild'
 import { PlayerCard } from './PlayerCard'
 import { ProjectArcade } from './ProjectArcade'
+import { RagExplorer } from './RagExplorer'
 
 /**
  * Everything below the quick questions, in scroll order. Each section reads the owner's data from
@@ -12,7 +12,7 @@ import { ProjectArcade } from './ProjectArcade'
 export default function LandingSections() {
   return (
     <div className="flex w-full flex-col">
-      <AgentTrace />
+      <RagExplorer />
       <CaseStudies />
       <ProjectArcade />
       <HighScores />

@@ -14,6 +14,7 @@ from app.core.logging import get_logger
 from app.rag.chunker import chunk_content
 from app.rag.content import Content, load_content
 from app.rag.embedder import Embedder, FastEmbedEmbedder
+from app.rag.reranker import FastEmbedReranker, Reranker
 from app.rag.retriever import HybridRetriever
 
 logger = get_logger(__name__)
@@ -31,6 +32,8 @@ class KnowledgeBase:
         self._snapshot: Snapshot | None = None
         self._embedder: Embedder | None = None
         self._embedder_failed = False
+        self._reranker: Reranker | None = None
+        self._reranker_failed = False
         self._lock = asyncio.Lock()
 
     @property
@@ -66,16 +69,34 @@ class KnowledgeBase:
                 return None
         return self._embedder
 
+    def _get_reranker(self, settings: Settings) -> Reranker | None:
+        if not settings.RERANKER_ENABLED or self._reranker_failed:
+            return None
+        if self._reranker is None:
+            try:
+                self._reranker = FastEmbedReranker(
+                    settings.RERANKER_MODEL, cache_dir=settings.FASTEMBED_CACHE_DIR
+                )
+            except Exception:
+                logger.exception("Could not load the reranker — the fused order will be final")
+                self._reranker_failed = True
+                return None
+        return self._reranker
+
     def _build_sync(self, settings: Settings, embedder: Embedder | None) -> Snapshot:
         started = time.monotonic()
         content = load_content(settings.CONTENT_DIR)
         chunks = chunk_content(content)
-        retriever = HybridRetriever(chunks, embedder or self._get_embedder(settings))
+        # The reranker loads with the dense index: the fast keyword-only startup build skips both.
+        dense = embedder or self._get_embedder(settings)
+        reranker = self._get_reranker(settings) if settings.EMBEDDINGS_ENABLED else None
+        retriever = HybridRetriever(chunks, dense, reranker)
         logger.info(
-            "Knowledge base built: %d docs, %d chunks, dense=%s in %.1fs",
+            "Knowledge base built: %d docs, %d chunks, dense=%s, rerank=%s in %.1fs",
             len(content.docs),
             len(chunks),
             retriever.dense_enabled,
+            retriever.rerank_enabled,
             time.monotonic() - started,
         )
         return Snapshot(content=content, retriever=retriever, built_at=time.time())
@@ -99,6 +120,7 @@ class KnowledgeBase:
             "documents": len(self._snapshot.content.docs),
             "chunks": len(self._snapshot.retriever.chunks),
             "dense_retrieval": self._snapshot.retriever.dense_enabled,
+            "reranking": self._snapshot.retriever.rerank_enabled,
             "built_at": self._snapshot.built_at,
         }
 

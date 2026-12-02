@@ -8,10 +8,11 @@ COPY pyproject.toml uv.lock README.md ./
 # --frozen: fail instead of re-resolving if uv.lock and pyproject.toml disagree. --no-dev: no test tooling.
 RUN UV_PROJECT_ENVIRONMENT=/app/.venv uv sync --frozen --no-dev --no-install-project --no-cache
 
-# Bake the embedding model into the image so a container never downloads it at startup
+# Bake the embedding and reranker models into the image so a container never downloads them at startup
 # (and still has dense retrieval with no outbound network).
 ENV FASTEMBED_CACHE_DIR=/app/models
 RUN /app/.venv/bin/python -c "from fastembed import TextEmbedding; TextEmbedding('BAAI/bge-small-en-v1.5', cache_dir='/app/models')"
+RUN /app/.venv/bin/python -c "from fastembed.rerank.cross_encoder import TextCrossEncoder; TextCrossEncoder('Xenova/ms-marco-MiniLM-L-6-v2', cache_dir='/app/models')"
 
 # --- runtime stage
 FROM python:3.12-slim
