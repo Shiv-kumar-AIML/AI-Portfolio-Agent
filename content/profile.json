@@ -34,7 +34,7 @@
     "anime": "/images/me-anime.webp",
     "pixel": "/images/me-pixel.png"
   },
-  "email": "shivam020930@gmail.com",
+  "email": "shiv.aiengineer2025@gmail.com",
   "bio": "AI/ML engineer with 1+ year of professional experience building and deploying production-grade Generative AI applications. I built custom LLM agents (a 63-tool agent with 35% fewer tokens), hybrid RAG pipelines (0.853 MRR) and multimodal and real-time speech features, deployed on AWS with Docker. I own the AI side end to end: architecture, evaluation, and cost and latency optimization.",
   "highlights": [
     "Built Dexter, a 63-tool LLM agent for tradespeople, and cut its tokens 35% (31k to 20k).",

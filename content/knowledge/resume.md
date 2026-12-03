@@ -9,7 +9,7 @@ AI-ML Engineer
 +91 7027932687
 github.com/Shiv-kumar-AIML
 in linkedin.com/in/shiv-kumar-85013728a
-shivam020930@gmail.com
+shiv.aiengineer2025@gmail.com
 Yamuna Nagar, Haryana
 
 ## About Me
