@@ -12,4 +12,7 @@ process.env.CHAT_RATE_LIMIT_PER_MINUTE = '1000';
 process.env.CHAT_RATE_LIMIT_PER_DAY = '1000';
 process.env.CONTACT_RATE_LIMIT_PER_HOUR = '1000';
 delete process.env.NOTIFY_WEBHOOK_URL;
+delete process.env.RESEND_API_KEY;
+delete process.env.NOTIFY_EMAIL_TO;
+delete process.env.NOTIFY_EMAIL_FROM;
 delete process.env.GITHUB_TOKEN;

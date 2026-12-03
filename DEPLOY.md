@@ -60,7 +60,7 @@ They never go in git or in an image. In `/var/www/code/portfolio` on the server:
 | File | Values |
 |---|---|
 | `.env` | `POSTGRES_PASSWORD=` (`openssl rand -hex 24`) |
-| `api/.env` | from `api/.env.example`: `INTERNAL_SERVICE_KEY`, `ALLOWED_ORIGINS=https://<DOMAIN>`, `ADMIN_TOKEN`, optional `GITHUB_TOKEN`, `NOTIFY_WEBHOOK_URL` |
+| `api/.env` | from `api/.env.example`: `INTERNAL_SERVICE_KEY`, `ALLOWED_ORIGINS=https://<DOMAIN>`, `ADMIN_TOKEN`, optional `GITHUB_TOKEN`, `NOTIFY_WEBHOOK_URL`, `RESEND_API_KEY` (emails you each new message) |
 | `ai-service/.env` | from `ai-service/.env.example`: `GROQ_API_KEY`, `INTERNAL_SERVICE_KEY` |
 | `browser/.env` | only with `LIVE_BROWSER=on`: `INTERNAL_SERVICE_KEY` |
 
@@ -121,6 +121,7 @@ docker compose -f docker-compose.production.yml logs -f api ai-service
 |---|---|
 | Chat doesn't answer | `logs ai-service`: `GROQ_API_KEY`, or `INTERNAL_SERVICE_KEY` differs between files |
 | Contact form / live browser refused | `ALLOWED_ORIGINS` must be `https://<DOMAIN>` |
+| No email for a new message | `RESEND_API_KEY` set in `api/.env`, and the Resend account uses the inbox in `profile.json` (`docker compose logs api` shows "Email notification failed" with the reason) |
 | `No certificate in /etc/ssl/portfolio` from release.sh | step 5 not done |
 | Cloudflare error 521 / 522 | server down, or security group missing 443 |
 | Cloudflare error 526 / redirect loop | SSL mode must be **Full (strict)**, origin certificate for this hostname |

@@ -42,6 +42,7 @@ describe('GET /api/profile and /api/projects', () => {
     const res = await request(app).get('/api/profile');
     expect(res.body).toHaveProperty('photos');
     expect(res.body).toHaveProperty('agentDemo');
+    expect(Array.isArray(res.body.specialMoves)).toBe(true);
   });
 
   it('serves every project with a slug', async () => {
@@ -78,6 +79,49 @@ describe('POST /api/contact', () => {
     expect(res.status).toBe(400);
     expect(res.body.issues[0].path).toBe('email');
     expect(prismaMock.contactMessage.create).not.toHaveBeenCalled();
+  });
+
+  describe('email notification', () => {
+    const fetchMock = jest.fn();
+    const realFetch = global.fetch;
+    const flush = () => new Promise((resolve) => setImmediate(resolve));
+
+    beforeEach(() => {
+      fetchMock.mockReset();
+      global.fetch = fetchMock as unknown as typeof fetch;
+      process.env.RESEND_API_KEY = 're_test';
+      prismaMock.contactMessage.create.mockResolvedValue({ id: 'm1', createdAt: new Date() });
+    });
+    afterEach(() => {
+      global.fetch = realFetch;
+      delete process.env.RESEND_API_KEY;
+    });
+
+    it('emails the owner, with Reply-To set to the visitor', async () => {
+      fetchMock.mockResolvedValue(new Response('{"id":"e1"}', { status: 200 }));
+      const res = await request(app).post('/api/contact').send({ ...valid, name: 'Ana\nBcc: x' });
+      await flush();
+      expect(res.status).toBe(201);
+      const [url, init] = fetchMock.mock.calls[0];
+      expect(url).toBe('https://api.resend.com/emails');
+      expect(init.headers.Authorization).toBe('Bearer re_test');
+      const body = JSON.parse(init.body);
+      expect(body.to).toEqual(['you@example.com']);
+      expect(body.reply_to).toBe(valid.email);
+      expect(body.subject).toBe('Portfolio message from Ana Bcc: x');
+      expect(body.text).toContain(valid.message);
+    });
+
+    it('still saves and answers 201 when the email fails', async () => {
+      fetchMock.mockResolvedValue(new Response('bad key', { status: 403 }));
+      const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
+      const res = await request(app).post('/api/contact').send(valid);
+      await flush();
+      expect(res.status).toBe(201);
+      expect(prismaMock.contactMessage.create).toHaveBeenCalled();
+      expect(spy).toHaveBeenCalledWith(expect.stringContaining('Email notification failed'), 'bad key');
+      spy.mockRestore();
+    });
   });
 
   it('pretends success for bots that fill the honeypot, and stores nothing', async () => {
