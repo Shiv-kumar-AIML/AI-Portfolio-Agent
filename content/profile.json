@@ -4,7 +4,7 @@
   "watermark": "Shivam",
   "title": "AI / ML Engineer",
   "tagline": "I build LLM agents, RAG systems and ML pipelines that ship to production.",
-  "location": "Zirakpur, Punjab, India",
+  "location": "Yamuna Nagar, Haryana, India",
   "timezone": "Asia/Kolkata",
   "availability": "Open to full-time AI/ML Engineer roles and freelance projects",
   "avatar": "/images/avatar.webp",
@@ -35,11 +35,11 @@
     "pixel": "/images/me-pixel.png"
   },
   "email": "shivam020930@gmail.com",
-  "bio": "AI/ML engineer with 1+ year of professional experience building and deploying production AI applications. I specialize in LLM-powered agents, retrieval-augmented generation and multimodal AI systems.",
+  "bio": "AI/ML engineer with 1+ year of professional experience building and deploying production-grade Generative AI applications. I built custom LLM agents (a 63-tool agent with 35% fewer tokens), hybrid RAG pipelines (0.853 MRR) and multimodal and real-time speech features, deployed on AWS with Docker. I own the AI side end to end: architecture, evaluation, and cost and latency optimization.",
   "highlights": [
-    "Built Dexter, a 63-tool agent for tradespeople.",
-    "Reduced dictation time to first word from 5.2 s to 0.9 s.",
-    "Retrieved relevant Aureus library results in the top five for 21 of 21 grounded test queries."
+    "Built Dexter, a 63-tool LLM agent for tradespeople, and cut its tokens 35% (31k to 20k).",
+    "Reduced dictation time to first word by 83%, from 5.2 s to 0.9 s.",
+    "Built hybrid RAG for Aureus with Recall@5 of 21/21 and MRR 0.853."
   ],
   "socials": {
     "github": "https://github.com/Shiv-kumar-AIML",
@@ -52,64 +52,69 @@
   "githubUsername": "Shiv-kumar-AIML",
   "resumeUrl": "/resume.pdf",
   "calendlyUrl": "",
+  "specialMoves": ["Agentic AI", "Hybrid RAG", "Computer Vision"],
   "skills": [
     {
-      "category": "LLMs & Agents",
+      "category": "GenAI & Agents",
       "items": [
-        "Tool-calling agents",
+        "LLMs",
         "RAG",
-        "Prompt engineering",
-        "LLM evaluation",
-        "OpenAI / Groq / Anthropic APIs",
-        "LangGraph"
+        "Embeddings",
+        "LangChain ecosystem",
+        "LangGraph",
+        "OpenAI Agents SDK"
       ]
     },
     {
-      "category": "Machine Learning",
-      "items": [
-        "PyTorch",
-        "scikit-learn",
-        "Transformers",
-        "Embeddings & vector search",
-        "XGBoost",
-        "Model fine-tuning",
-        "TensorFlow / Keras",
-        "Computer Vision",
-        "OpenCV",
-        "NLP"
-      ]
-    },
-    {
-      "category": "Backend",
+      "category": "ML & Deep Learning",
       "items": [
         "Python",
-        "FastAPI",
-        "Node.js",
-        "Express",
-        "TypeScript",
-        "PostgreSQL",
-        "pgvector",
-        "Redis"
+        "Machine Learning",
+        "Deep Learning",
+        "PyTorch",
+        "TensorFlow"
       ]
     },
     {
-      "category": "Frontend",
+      "category": "Computer Vision",
       "items": [
-        "React",
-        "Vite",
-        "Tailwind CSS",
-        "shadcn/ui"
+        "YOLOv8",
+        "U-Net",
+        "ByteTrack",
+        "Grounding DINO",
+        "OpenCV"
       ]
     },
     {
-      "category": "MLOps & Infra",
+      "category": "NLP & Speech",
+      "items": [
+        "NLTK",
+        "STT / TTS",
+        "OCR",
+        "Local models (Ollama, Hugging Face open-source models)"
+      ]
+    },
+    {
+      "category": "Backend & Databases",
+      "items": [
+        "FastAPI",
+        "REST APIs",
+        "PostgreSQL",
+        "Redis",
+        "pgvector",
+        "ChromaDB",
+        "Graph DB"
+      ]
+    },
+    {
+      "category": "Cloud & DevOps",
       "items": [
         "Docker",
-        "docker-compose",
+        "Kubernetes",
+        "AWS (EC2, RDS, ECR)",
         "Nginx",
         "GitHub Actions",
-        "Linux",
-        "AWS"
+        "Git"
       ]
     }
   ],
@@ -119,22 +124,35 @@
       "role": "Associate AI/ML Developer",
       "start": "2025-11",
       "end": null,
-      "summary": "Developed FastAPI AI microservices for business workflow automation and AI-powered trading education.",
+      "summary": "Builds production AI products: AI Tradesman (the Dexter agent), Aureus (an AI trading academy) and a padel game analysis POC. Each is a modular-monolith API with the AI as a separate FastAPI microservice.",
       "highlights": [
-        "Reduced LLM cost by 21% in an eight-turn benchmark with cache-aware prompts.",
-        "Reduced dictation time to first word by 83%, from 5.2 s to 0.9 s.",
-        "Deployed services on AWS EC2, ECR, RDS and S3 with Docker, Nginx and GitHub Actions."
+        "AI Tradesman: architected a hybrid system, a modular-monolith API plus the Dexter agent as a separate FastAPI microservice.",
+        "Built Dexter, a 63-tool LLM agent with SSE streaming that drafts quotes and invoices from text, voice or photos.",
+        "Cut tokens 35% (31k to 20k) and LLM cost 21%; reduced dictation time to first word 83% (5.2 s to 0.9 s).",
+        "Aureus: built the AI Mentor microservice with hybrid RAG (pgvector + full-text, RRF), reaching Recall@5 of 21/21 and MRR 0.853.",
+        "Added LLM context routing, long-term memory and multimodal chart analysis from screenshots.",
+        "Replaced paid OpenAI text-to-speech with a local Kokoro model, removing the per-request speech cost.",
+        "Padel Game Analysis (POC): YOLO player and ball detection with stable P1–P4 IDs via Hungarian matching, and 72 ball hits detected and attributed on a sample match.",
+        "Deployed on AWS (EC2, ECR, RDS) with Docker, Docker Compose (staging and production), Nginx and GitHub Actions CI/CD."
       ],
       "stack": [
         "Python",
         "FastAPI",
-        "AWS",
-        "Docker"
+        "PostgreSQL",
+        "pgvector",
+        "OpenAI API",
+        "YOLOv8",
+        "Docker",
+        "AWS"
       ],
       "metrics": [
         {
           "label": "Faster dictation to first word (5.2 s → 0.9 s)",
           "value": "83%"
+        },
+        {
+          "label": "Fewer tokens per Dexter quote flow (31k → 20k)",
+          "value": "35%"
         },
         {
           "label": "Lower LLM cost in an eight-turn benchmark",
@@ -147,12 +165,17 @@
       "role": "Summer Intern",
       "start": "2024-07",
       "end": "2024-10",
-      "summary": "Performed exploratory data analysis and machine learning for a recommendation system.",
+      "summary": "Exploratory data analysis and machine learning for a recommendation system, plus computer vision work.",
       "highlights": [
-        "Prepared drone imagery datasets for YOLO-based solar panel detection."
+        "Performed EDA and machine learning work for a recommendation system project.",
+        "Prepared the dataset for a deep learning YOLO model that detects solar panels in drone imagery.",
+        "Built an accident detection system: a TensorFlow/Keras CNN that classifies CCTV frames as accident or non-accident."
       ],
       "stack": [
-        "YOLO"
+        "Python",
+        "YOLO",
+        "TensorFlow / Keras",
+        "OpenCV"
       ]
     }
   ],
@@ -289,6 +312,116 @@
           }
         ]
       }
+    },
+    {
+      "slug": "padel-game-analyzer",
+      "title": "Padel Game Analyzer",
+      "tagline": "Proof of concept at Mind Roots for LoopCourt: two custom-trained YOLO models track the 4 players and the ball in match video, detect who hit each shot, and turn it into court-coverage heatmaps and a performance dashboard.",
+      "year": 2026,
+      "featured": true,
+      "status": "professional",
+      "tags": [
+        "Computer Vision",
+        "Sports Analytics",
+        "POC"
+      ],
+      "stack": [
+        "Python",
+        "YOLOv8",
+        "PyTorch",
+        "OpenCV",
+        "ByteTrack",
+        "Hungarian Algorithm",
+        "Matplotlib"
+      ],
+      "metrics": [
+        {
+          "label": "Custom-trained YOLO models",
+          "value": "2"
+        },
+        {
+          "label": "Stable player IDs via Hungarian matching",
+          "value": "P1–P4"
+        },
+        {
+          "label": "Ball hits detected in the sample match",
+          "value": "72"
+        }
+      ],
+      "links": {
+        "github": "https://github.com/Shiv-kumar-AIML/Paddle_Game_Analysis-yolo-models-",
+        "demo": ""
+      },
+      "image": "",
+      "caseStudy": {
+        "headline": "Turning padel match video into player stats",
+        "accent": "#2f6fd6",
+        "dark": false,
+        "cover": "/images/projects/padel-game-analyzer/banner.webp",
+        "features": [
+          "Two YOLO models I trained: one for players, one for the small, fast ball",
+          "Stable P1 to P4 detection via Hungarian matching: IDs never swap when players cross or leave the frame",
+          "Hits are found from sudden jumps in ball speed and given to the nearest player",
+          "Every rally becomes court-zone heatmaps and a 0 to 100 score per player"
+        ],
+        "screens": [
+          {
+            "src": "/images/projects/padel-game-analyzer/detection.webp",
+            "caption": "4 players with stable IDs, plus the ball"
+          },
+          {
+            "src": "/images/projects/padel-game-analyzer/hit-detection.webp",
+            "caption": "Ball trail and a live hit count per player"
+          },
+          {
+            "src": "/images/projects/padel-game-analyzer/ball-trajectory.webp",
+            "caption": "The ball's path across the court"
+          },
+          {
+            "src": "/images/projects/padel-game-analyzer/dashboard.webp",
+            "caption": "The performance dashboard after the match"
+          }
+        ]
+      }
+    },
+    {
+      "slug": "skedula",
+      "title": "Skedula — AI Meeting Assistant",
+      "tagline": "Team workspace where Pimon, the AI assistant, checks everyone's Google or Microsoft calendar, finds meeting slots and books them after you approve. Currently building RAG over each meeting's documents so Pimon can answer project questions live in the meeting.",
+      "year": 2026,
+      "featured": true,
+      "status": "in-progress",
+      "tags": [
+        "Agents",
+        "RAG",
+        "Scheduling"
+      ],
+      "stack": [
+        "Python",
+        "FastAPI",
+        "Express",
+        "Prisma",
+        "PostgreSQL",
+        "React",
+        "Socket.IO",
+        "Docker",
+        "Nginx"
+      ],
+      "metrics": [
+        {
+          "label": "Services (API, FastAPI AI, React)",
+          "value": "3"
+        },
+        {
+          "label": "Ranked meeting slots per request",
+          "value": "Top 3"
+        }
+      ],
+      "links": {
+        "github": "https://github.com/Shiv-kumar-AIML/Schedula",
+        "demo": ""
+      },
+      "image": ""
     },
     {
       "slug": "ai-portfolio-agent",
@@ -488,31 +621,6 @@
       "image": ""
     },
     {
-      "slug": "padel-game-analyzer",
-      "title": "Padel Game Analyzer",
-      "tagline": "AI padel match analysis with YOLO: real-time player tracking with stable IDs, ball-hit detection, court-coverage heatmaps and performance dashboards.",
-      "year": 2026,
-      "featured": true,
-      "status": "open-source",
-      "tags": [
-        "Computer Vision",
-        "Sports Analytics"
-      ],
-      "stack": [
-        "Python",
-        "YOLOv8",
-        "PyTorch",
-        "OpenCV",
-        "Hungarian Algorithm"
-      ],
-      "metrics": [],
-      "links": {
-        "github": "https://github.com/Shiv-kumar-AIML/Paddle_Game_Analysis-yolo-models-",
-        "demo": ""
-      },
-      "image": ""
-    },
-    {
       "slug": "market-research-crew",
       "title": "Market Research Crew",
       "tagline": "Multi-agent market research system built on the CrewAI framework, where agents collaborate to research and write a report.",
@@ -587,7 +695,7 @@
     {
       "slug": "accident-detection",
       "title": "Real-Time Accident Detection",
-      "tagline": "CNN-based system that watches CCTV or uploaded video, detects road accidents and sends email/SMS alerts with the captured frame.",
+      "tagline": "Built during the Diginique TechLabs internship: a TensorFlow/Keras CNN that classifies CCTV or uploaded video frames as accident or non-accident and sends email/SMS alerts with the captured frame.",
       "year": 2025,
       "featured": true,
       "status": "open-source",

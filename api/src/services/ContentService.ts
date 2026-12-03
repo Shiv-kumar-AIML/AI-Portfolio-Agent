@@ -46,6 +46,8 @@ export const getPublicProfile = () => {
     calendlyUrl: p.calendlyUrl || null,
     // the landing page's replayed agent turn: { question, steps: [{ kind, text }] }
     agentDemo: p.agentDemo || null,
+    // the About card's "Special moves" line: the owner's three signature skills
+    specialMoves: p.specialMoves || [],
   };
 };
 

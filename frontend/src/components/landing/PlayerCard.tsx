@@ -64,7 +64,7 @@ export function PlayerCard() {
     ['Base', profile.location?.split(',').slice(0, 2).join(',')],
     ['Guild', job && `${job.company}, since ${monthYear(job.start)}`],
     ['Training', edu && `${edu.degree}${edu.start ? `, ${edu.start.slice(0, 4)}–${(edu.end ?? '').slice(0, 4)}` : ''}`],
-    ['Special moves', about.skills[0]?.items.slice(0, 3).join(' · ')],
+    ['Special moves', (profile.specialMoves?.length ? profile.specialMoves : about.skills[0]?.items.slice(0, 3))?.join(' · ')],
     ['Status', profile.availability],
   ].filter((s): s is [string, string] => !!s[1])
 

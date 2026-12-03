@@ -142,6 +142,12 @@ Customer → LEAD (enquiry) → site visit ("site survey") → QUOTE → custome
 
 ## 5. Whole-platform architecture
 
+**Style: a hybrid system.** The API is a modular monolith: one Express + Prisma app, with one module
+per business area (customers, jobs, quotes, invoices, calendar, billing…) and one database schema.
+The AI agent, Dexter, is a separate FastAPI microservice. It owns no business data and performs
+every business action through the same REST API, so the API's auth, validation and subscription
+checks apply to the agent too.
+
 ```
                   ┌────────────────────┐        ┌────────────────────┐
   Browser ───────▶│ tradesman (React)  │        │ superadmin (React) │

@@ -148,6 +148,11 @@
   html {
     @apply font-sans;
     }
+  /* Pixelify Sans draws its "fi"/"fl" ligatures as one odd glyph ("final" reads as "Anal"). */
+  .font-pixel, .font-heading, .vx-title {
+    font-variant-ligatures: none;
+    font-feature-settings: "liga" 0, "clig" 0;
+    }
 }
 /* ---- Portfolio extras ---- */
 

@@ -19,15 +19,26 @@ measuring model quality.
 
 ## What's your strongest area?
 
-LLM application engineering: agent loops with tool calling, RAG, prompt and context design,
-and the Python/TypeScript services around them.
+Agentic AI and RAG: agent loops with tool calling, hybrid retrieval, context and token budgeting,
+and the FastAPI services around them. I also work in computer vision (YOLOv8, ByteTrack, OpenCV).
 
 ## Do you have production experience?
 
-Yes. Pentas-Agent, my AI security scanner, was benchmarked on a real production Next.js/TypeScript
-codebase (20,834 lines, 107 files): all 32 findings were real and it caught 11 of 11 known critical
-vulnerabilities. The B2B Voice Ordering Agent backend is built for live voice agents (Vapi) with
-strict validation, and this portfolio runs as Dockerised microservices with CI-gated tests.
+Yes. At Mind Roots I built two products that run in production on AWS (EC2, ECR, RDS) with Docker,
+Nginx and GitHub Actions CI/CD:
+
+- **AI Tradesman:** Dexter, a 63-tool LLM agent that drafts quotes and invoices from text, voice or
+  photos. I cut its tokens 35% (31k to 20k) and LLM cost 21%, and reduced dictation time to first
+  word from 5.2 s to 0.9 s.
+- **Aureus:** the AI Mentor with hybrid RAG (pgvector + full-text, RRF), Recall@5 of 21/21 and
+  MRR 0.853, plus a local Kokoro text-to-speech model that removed the per-request speech cost.
+
+This portfolio also runs in production as Dockerised services with CI-gated tests.
+
+## What are you working on now?
+
+Skedula, an AI meeting assistant. Its assistant, Pimon, checks team calendars and finds meeting
+slots, and I'm adding RAG over each meeting's documents so Pimon can answer project questions live.
 
 ## How do I contact you?
 

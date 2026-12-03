@@ -122,6 +122,11 @@ A figure marked **measured** was measured on the running system.
 
 ## 4. Architecture
 
+**Style: a hybrid system.** The API is a modular monolith: one Express + Prisma app that owns auth,
+billing, the library, charts, uploads and the database schema. The AI Mentor is a separate,
+internal-only FastAPI microservice that the API calls with a service key and whose answers stream
+back through the API as SSE.
+
 ```
   Member browser ─┐                         ┌─ Superadmin browser
                   ▼                         ▼

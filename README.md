@@ -56,12 +56,11 @@ cd frontend && npm install && npm run dev                                  # :51
    projects. Keep structured cards aligned with the résumé when it changes.
 2. Rewrite **`content/knowledge/*.md`**. These are the long-form notes the agent searches: project
    deep-dives, FAQ, about. Give each project page `project: <slug>` in its frontmatter.
-3. After replacing either root interview guide or `Shiv_Kumar_Resume_Updated.pdf`, run
-   `python3 scripts/sync_portfolio_sources.py` from the repository root or
-   `python3 ../scripts/sync_portfolio_sources.py` from `ai-service/`. The script uses Poppler’s
-   `pdftotext`, writes
-   the searchable Markdown and copies the PDF to `frontend/public/resume.pdf`. Rebuild the
-   frontend for deployed visitors to receive the updated download.
+3. After replacing `Shiv_Kumar_Resume.pdf`, run `python3 scripts/sync_portfolio_sources.py` from
+   the repository root. It uses Poppler’s `pdftotext` to write `content/knowledge/resume.md` and
+   copies the PDF to `frontend/public/resume.pdf`. Rebuild the frontend for deployed visitors to
+   receive the updated download. Project deep-dives are edited directly in
+   `content/knowledge/projects/`.
 4. Rebuild the index without restarting:
    `curl -X POST localhost:3060/api/admin/reindex -H "Authorization: Bearer $ADMIN_TOKEN"`.
 

@@ -25,6 +25,8 @@ export interface PublicProfile {
   photos?: { real?: string; anime?: string; pixel?: string } | null
   /** the landing page's replayed agent turn */
   agentDemo?: AgentDemo | null
+  /** the About card's "Special moves": signature skills */
+  specialMoves?: string[]
 }
 
 export interface AgentDemo {
