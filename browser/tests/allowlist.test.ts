@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hostsFromProfile, isAllowed, isPrivateHost } from '../src/allowlist';
+import { hostsFromProfile, isAllowed, isPrivateHost, resolvesToPrivate } from '../src/allowlist';
 
 const profile = {
   socials: { github: 'https://github.com/octo', linkedin: 'https://www.linkedin.com/in/octo', x: '' },
@@ -49,5 +49,17 @@ describe('isPrivateHost', () => {
     for (const host of ['github.com', 'avatars.githubusercontent.com', '140.82.112.3', '172.32.0.1']) {
       expect(isPrivateHost(host), host).toBe(false);
     }
+  });
+});
+
+describe('private hosts the name check used to miss', () => {
+  it.each(['api.', 'ai-service.', 'localhost.', '169.254.169.254.', '198.18.0.1', '240.0.0.1', '64:ff9b::a9fe:a9fe', '[fe90::1]'])(
+    '%s is private',
+    (host) => expect(isPrivateHost(host)).toBe(true)
+  );
+
+  it('a public name that resolves to a private address is private', async () => {
+    expect(await resolvesToPrivate('localhost')).toBe(true);
+    expect(await resolvesToPrivate('github.com')).toBe(false);
   });
 });

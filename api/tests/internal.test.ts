@@ -35,6 +35,7 @@ describe('/internal/* (ai-service only)', () => {
   });
 
   it('saves an agent-sent message with its session', async () => {
+    prismaMock.contactMessage.count.mockResolvedValue(0);
     prismaMock.contactMessage.create.mockResolvedValue({ id: 'm1', createdAt: new Date() });
     const res = await request(app)
       .post('/internal/messages')
@@ -45,6 +46,18 @@ describe('/internal/* (ai-service only)', () => {
       source: 'AGENT',
       sessionId: 'abc',
     });
+  });
+
+  it('caps agent-sent messages per chat session and per day', async () => {
+    const body = { name: 'Ana', email: 'ana@example.com', message: 'Hello from the agent', sessionId: 'abc' };
+    prismaMock.contactMessage.count.mockResolvedValueOnce(2).mockResolvedValueOnce(2);
+    const perSession = await request(app).post('/internal/messages').set(INTERNAL_KEY).send(body);
+    expect(perSession.status).toBe(429);
+
+    prismaMock.contactMessage.count.mockResolvedValueOnce(0).mockResolvedValueOnce(30);
+    const perDay = await request(app).post('/internal/messages').set(INTERNAL_KEY).send(body);
+    expect(perDay.status).toBe(429);
+    expect(prismaMock.contactMessage.create).not.toHaveBeenCalled();
   });
 
   it('validates agent-sent messages too', async () => {

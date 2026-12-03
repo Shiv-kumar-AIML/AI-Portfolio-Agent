@@ -53,7 +53,7 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    networks: [portfolio]
+    networks: [portfolio, live-browser]
 
   ai-service:
     image: ${ECR_REGISTRY}/portfolio/ai-service:${IMAGE_TAG}
@@ -90,7 +90,9 @@ services:
     # Each session is a Chromium context; cap the service so visitors can't starve the rest.
     mem_limit: 1500m
     # No `ports:` on purpose — see nginx/production.conf.
-    networks: [portfolio]
+    # Its own network, shared only with the api (which relays to it): a page in the remote
+    # browser can't reach postgres or the ai-service even if it slipped past the SSRF checks.
+    networks: [live-browser]
 
   # Built with VITE_LIVE_BROWSER matching the tag (release.sh passes it).
   frontend:
@@ -121,4 +123,6 @@ volumes:
 
 networks:
   portfolio:
+    driver: bridge
+  live-browser:
     driver: bridge

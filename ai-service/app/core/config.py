@@ -29,6 +29,19 @@ class Settings(BaseSettings):
     LLM_MODEL: str = "openai/gpt-oss-120b"
     # Used when the main model is rate-limited (Groq free tier) or fails to produce valid tool calls.
     LLM_FALLBACK_MODEL: str = "openai/gpt-oss-20b"
+
+    # NVIDIA's API catalog (build.nvidia.com): no daily token cap, ~40 requests/min per model.
+    # With a key, the chain is NVIDIA_MODEL → Groq LLM_MODEL → Groq LLM_FALLBACK_MODEL: NVIDIA
+    # carries the traffic, Groq (free tier: 8k tokens/min, 200k/day per model) is the fallback.
+    NVIDIA_API_KEY: SecretStr = SecretStr("")
+    NVIDIA_BASE_URL: str = "https://integrate.api.nvidia.com/v1"
+    # Chosen by measurement (2026-12-03): always used the tools, accurate, 2-4 s to the first word.
+    NVIDIA_MODEL: str = "nvidia/nemotron-3-ultra-550b-a55b"
+    # Nemotron "thinking" makes the first word several times slower; a portfolio chat doesn't need it.
+    NVIDIA_ENABLE_THINKING: bool = False
+    # After a rate limit, skip that provider for this long (or its Retry-After), so visitors don't
+    # wait on a refusal every turn.
+    LLM_COOLDOWN_SECONDS: float = 20.0
     LLM_TEMPERATURE: float = 0.3
     LLM_MAX_OUTPUT_TOKENS: int = 1024
     LLM_TIMEOUT_SECONDS: float = 30.0

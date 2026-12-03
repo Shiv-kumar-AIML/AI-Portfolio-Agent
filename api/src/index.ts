@@ -9,6 +9,7 @@ import contactRoutes from './routes/contact';
 import internalRoutes from './routes/internal';
 import profileRoutes from './routes/profile';
 import ragRoutes from './routes/rag';
+import { reportError } from './services/AlertService';
 import { attachBrowserProxy } from './services/BrowserProxy';
 import swaggerSpec from './swagger';
 
@@ -71,7 +72,7 @@ app.use((_req, res) => {
 type HttpError = Error & { type?: string };
 
 // Express 5 forwards rejected async handlers here.
-app.use((error: HttpError, _req: Request, res: Response, _next: NextFunction) => {
+app.use((error: HttpError, req: Request, res: Response, _next: NextFunction) => {
   if (error.type === 'entity.parse.failed') {
     return res.status(400).json({ message: 'Invalid JSON body' });
   }
@@ -79,6 +80,15 @@ app.use((error: HttpError, _req: Request, res: Response, _next: NextFunction) =>
     return res.status(413).json({ message: 'Request body too large' });
   }
   console.error('Unhandled error:', error);
+  const path = req.originalUrl.split('?')[0];
+  // Ids become ":id" so the same failing route groups into one alert.
+  const route = path.replace(/\/(?:[0-9a-f-]{8,}|\d+)(?=\/|$)/gi, '/:id');
+  void reportError({
+    source: 'api',
+    title: `Unhandled error on ${req.method} ${route}`,
+    error,
+    context: { request: `${req.method} ${path}`, status: 500 },
+  });
   if (res.headersSent) return res.end();
   res.status(500).json({ message: 'Internal server error' });
 });
@@ -87,6 +97,16 @@ app.use((error: HttpError, _req: Request, res: Response, _next: NextFunction) =>
 if (require.main === module) {
   process.on('unhandledRejection', (reason) => {
     console.error('Unhandled promise rejection (process kept running):', reason);
+    void reportError({ source: 'api', title: 'Unhandled promise rejection', error: reason });
+  });
+  // The process state is unknown after this: report, then exit so Docker restarts a clean one.
+  process.on('uncaughtException', (error) => {
+    console.error('Uncaught exception (restarting):', error);
+    void reportError({
+      source: 'api',
+      title: 'Uncaught exception: the api crashed and restarted',
+      error,
+    }).finally(() => process.exit(1));
   });
   const server = app.listen(port, () => {
     console.log(`Portfolio API listening on port ${port}`);

@@ -67,6 +67,18 @@ describe('POST /api/chat', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('refuses a conversation padded past the total size cap, before any LLM call', async () => {
+    const filler = Array.from({ length: 5 }, (_, i) => ({
+      role: i % 2 ? 'assistant' : 'user',
+      content: 'x'.repeat(3000),
+    }));
+    const res = await request(app)
+      .post('/api/chat')
+      .send({ messages: [...filler, { role: 'user', content: 'hi' }] });
+    expect(res.status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('answers 502 when the ai-service is unreachable', async () => {
     fetchMock.mockRejectedValue(new TypeError('fetch failed'));
     const res = await ask(question);

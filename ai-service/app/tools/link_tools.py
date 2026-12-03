@@ -20,6 +20,17 @@ class OpenLinkArgs(BaseModel):
     )
 
 
+def _plain_url(url: str) -> bool:
+    """An https URL, or a path on this site, with nothing browsers and Python parse differently:
+    no backslashes (browsers treat them as "/"), no userinfo, no protocol-relative "//host"."""
+    if any(c in url for c in "\\@ \t\r\n") or "%5c" in url.lower() or "%40" in url.lower():
+        return False
+    if url.startswith("/"):
+        return not url.startswith("//")
+    parts = urlsplit(url)
+    return parts.scheme == "https" and bool(parts.hostname) and parts.username is None
+
+
 def _github_user(url: str) -> str:
     parts = urlsplit(url)
     if parts.hostname not in ("github.com", "www.github.com"):
@@ -62,8 +73,8 @@ class OpenLinkTool(BaseTool):
 
     async def run(self, url: str) -> ToolResult:
         url = url.strip()
-        if urlsplit(url).scheme != "https" and not url.startswith("/"):
-            return ToolResult(data={"error": "Only https links can be opened."}, ok=False)
+        if not _plain_url(url):
+            return ToolResult(data={"error": "Only plain https links can be opened."}, ok=False)
         if not self._allowed(url):
             return ToolResult(
                 data={"error": "That link is not one of the owner's; only their own links open."},

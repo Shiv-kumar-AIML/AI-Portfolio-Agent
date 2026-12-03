@@ -18,12 +18,18 @@ browser), and `content/` (the owner's data). See README.md for the architecture.
   registered in `TOOL_CLASSES` (`app/tools/__init__.py`). Tools return `ToolResult`: `data` goes
   to the model, `ui` becomes a card, `sources` become citations. Errors are returned as data and
   never raised.
-- **Write tools** set `is_write = True`. The agent runs them alone and in order. A write tool may only
-  use values the visitor typed. Say so in its description.
+- **Write tools** set `is_write = True`. The agent runs them alone and in order, and at most one per
+  turn. A write tool may only use values the visitor typed: say so in its description AND check it
+  in code against `ToolContext.user_texts` (see `send_message`); the prompt alone is not a defence.
+- CPU-heavy work in a tool (retrieval, embedding, reranking) runs in `asyncio.to_thread`, never on
+  the event loop. Tool errors given to the model are generic; details go to the log.
 - **New cards** need a `ui_card` on the tool, a component in `frontend/src/components/cards/`, a
   `case` in `cards/index.tsx`, and the `CardType` union in `frontend/src/types.ts`.
 - **Stream frames** are documented in `ai-service/docs/STREAM_CONTRACT.md`. Change it together with
   `agent_service.py`, `frontend/src/types.ts` and `frontend/src/lib/chatState.ts`.
+- **Errors**: log a real failure with `logger.exception` / `logger.error`; `app/core/alerts.py`
+  forwards every ERROR record to the api (`POST /internal/alerts`), which emails the owner. Use
+  `warning` for anything expected or recovered (a fallback model, a retry), so it doesn't alert.
 - **The prompt** (`app/prompts/system.py`) takes the owner's name from the profile and must use no
   hardcoded names.
 - **Retrieval** is BM25 + dense → RRF → cross-encoder rerank, all in `HybridRetriever.trace()`
@@ -44,9 +50,17 @@ browser), and `content/` (the owner's data). See README.md for the architecture.
 - **Database**: after any change to `prisma/schema.prisma`, create a migration with
   `npx prisma migrate dev --name <name>`. Never use `prisma db push`. Every table has `createdAt` and
   `updatedAt`.
+- Anything that costs money or quota is capped: chat (per IP, and 12,000 characters per request),
+  agent-sent messages (per session and per day, `POST /internal/messages`), and email (one daily
+  budget in `src/lib/email.ts`, part of it reserved for error alerts).
 - Admin and stats queries use Prisma aggregates (`count`, `groupBy`, `aggregate`). Never load rows into
   Node just to count them.
 - Background work (notifications, chat logs) catches its own errors and never fails the request.
+- **Error alerts**: an error the owner must fix is reported with `reportError()`
+  (`src/services/AlertService.ts`), which emails what, where, when and why (grouped, rate-limited,
+  secrets redacted). The 500 handler, process-level errors, chat/RAG upstream failures and failed
+  background writes already call it. Expected outcomes (4xx, rate limits, the ai-service warming up)
+  are not errors and must not be reported.
 - Tests live in `api/tests/*.test.ts` with Prisma and `fetch` mocked (`tests/helpers.ts`).
 
 ## frontend
@@ -75,7 +89,10 @@ browser), and `content/` (the owner's data). See README.md for the architecture.
 - The protocol is `browser/src/protocol.ts` (zod-validated). Change it together with
   `frontend/src/lib/remoteBrowser.ts`.
 - Top-level pages are limited to the allowlist (`browser/src/allowlist.ts`), and no request may reach a
-  private host. Never loosen either to "any URL": the browser runs on our server.
+  private host. Never loosen either to "any URL": the browser runs on our server. Every request and
+  WebSocket is checked, by name and by what the name resolves to (`resolvesToPrivate`); the main
+  frame is re-checked after redirects. In production the browser is on its own Docker network,
+  shared only with the api.
 - LinkedIn never opens in the live browser (`NEVER` in `allowlist.ts`, `NEVER_LIVE` in
   `frontend/src/lib/browserUrl.ts`): the owner's profile is the OS's own LinkedIn page, other LinkedIn
   pages open only in a real tab. Never sign the live browser in to any account.

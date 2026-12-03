@@ -34,8 +34,16 @@ also ships the live browser (~1.5 GB more RAM, so not on a t3.small).
 
 - Ubuntu, **t3.small** or bigger, **20 GB** gp3 disk.
 - An **Elastic IP** associated with it (the DNS record points at it; it survives stop/start).
-- Security group: `22` from your IP only, `80` and `443` from anywhere. Nothing else — the
-  services talk on Docker's private network.
+- Security group: `22` from your IP only; `80` and `443` from
+  [Cloudflare's IP ranges](https://www.cloudflare.com/ips/) only, so nobody can skip Cloudflare by
+  calling the server's IP directly. Nothing else — the services talk on Docker's private network.
+- Instance metadata: IMDSv2 only, hop limit 1, so no container can read the server's metadata or
+  credentials (EC2 → instance → Actions → Instance settings → Modify instance metadata options →
+  IMDSv2 **Required**, hop limit **1**), or:
+  ```bash
+  aws ec2 modify-instance-metadata-options --instance-id <id> \
+    --http-tokens required --http-put-response-hop-limit 1 --http-endpoint enabled
+  ```
 - A 2 GB swap file:
   ```bash
   sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile
@@ -60,8 +68,8 @@ They never go in git or in an image. In `/var/www/code/portfolio` on the server:
 | File | Values |
 |---|---|
 | `.env` | `POSTGRES_PASSWORD=` (`openssl rand -hex 24`) |
-| `api/.env` | from `api/.env.example`: `INTERNAL_SERVICE_KEY`, `ALLOWED_ORIGINS=https://<DOMAIN>`, `ADMIN_TOKEN`, optional `GITHUB_TOKEN`, `NOTIFY_WEBHOOK_URL`, `RESEND_API_KEY` (emails you each new message) |
-| `ai-service/.env` | from `ai-service/.env.example`: `GROQ_API_KEY`, `INTERNAL_SERVICE_KEY` |
+| `api/.env` | from `api/.env.example`: `INTERNAL_SERVICE_KEY`, `ALLOWED_ORIGINS=https://<DOMAIN>`, `ADMIN_TOKEN`, optional `GITHUB_TOKEN`, `NOTIFY_WEBHOOK_URL`, `RESEND_API_KEY` (emails you each new message and every error), `NOTIFY_EMAIL_TO` |
+| `ai-service/.env` | from `ai-service/.env.example`: `GROQ_API_KEY`, `INTERNAL_SERVICE_KEY`, `NVIDIA_API_KEY` (so chat never runs out when Groq's free quota does) |
 | `browser/.env` | only with `LIVE_BROWSER=on`: `INTERNAL_SERVICE_KEY` |
 
 `INTERNAL_SERVICE_KEY` (`openssl rand -hex 32`) is the same in every file. The compose file sets

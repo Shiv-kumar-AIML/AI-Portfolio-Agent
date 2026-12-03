@@ -83,3 +83,7 @@ class GatewayClient:
             json={"name": name, "email": email, "message": message, "sessionId": session_id},
         )
         return result
+
+    async def report_alert(self, alert: dict[str, Any]) -> None:
+        """Forward an error to the api, which emails the owner (grouped and rate-limited there)."""
+        await self._request("POST", "/internal/alerts", json=alert)

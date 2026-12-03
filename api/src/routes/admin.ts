@@ -2,12 +2,13 @@ import { Router } from 'express';
 import { z } from 'zod';
 import prisma from '../lib/prisma';
 import { requireAdmin } from '../middleware/auth';
+import { adminLimiter } from '../middleware/rateLimiters';
 import { callAiService } from '../services/AiServiceClient';
 import { messageStatusSchema, validationError } from '../utils/validation';
 
 // The owner's tools: inbox, chat analytics, and RAG maintenance. Bearer ADMIN_TOKEN.
 const router = Router();
-router.use(requireAdmin);
+router.use(adminLimiter, requireAdmin);
 
 const listQuery = z.object({
   limit: z.coerce.number().int().min(1).max(200).default(50),

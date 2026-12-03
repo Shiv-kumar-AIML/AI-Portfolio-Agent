@@ -44,6 +44,9 @@ export function applyFrame(msg: AssistantMessage, frame: StreamFrame): Assistant
 }
 
 const MAX_HISTORY = 20
+// The api refuses conversations over 12,000 characters (each one is resent to the LLM); stay
+// under it by dropping the oldest turns, so a long chat keeps working.
+const MAX_HISTORY_CHARS = 10_000
 
 /**
  * The conversation as the API expects it: text only. Cards are not resent, but a short note says
@@ -62,6 +65,8 @@ export function toApiHistory(messages: Message[]) {
   }
   // The API requires the conversation to start with — and end on — a user message.
   const trimmed = history.slice(-MAX_HISTORY)
+  let chars = trimmed.reduce((n, m) => n + m.content.length, 0)
+  while (trimmed.length > 1 && chars > MAX_HISTORY_CHARS) chars -= trimmed.shift()!.content.length
   while (trimmed.length && trimmed[0].role !== 'user') trimmed.shift()
   return trimmed
 }

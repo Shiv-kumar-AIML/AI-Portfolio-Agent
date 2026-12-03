@@ -38,6 +38,21 @@ describe('applyFrame', () => {
 describe('toApiHistory', () => {
   const assistant = (over: Partial<AssistantMessage>): AssistantMessage => ({ ...emptyAssistant('x'), status: 'done', ...over })
 
+  it('drops the oldest turns to stay under the character cap the api enforces', () => {
+    const long = 'x'.repeat(3000)
+    const messages: Message[] = [
+      { id: '1', role: 'user', text: long },
+      assistant({ id: '2', text: long }),
+      { id: '3', role: 'user', text: long },
+      assistant({ id: '4', text: long }),
+      { id: '5', role: 'user', text: 'latest question' },
+    ]
+    const history = toApiHistory(messages)
+    expect(history.reduce((n, m) => n + m.content.length, 0)).toBeLessThanOrEqual(10_000)
+    expect(history[0].role).toBe('user')
+    expect(history.at(-1)?.content).toBe('latest question')
+  })
+
   it('sends text only, noting which cards were shown, and drops empty assistant turns', () => {
     const messages: Message[] = [
       { id: '1', role: 'user', text: 'projects?' },

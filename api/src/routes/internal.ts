@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import prisma from '../lib/prisma';
 import { requireInternalService } from '../middleware/auth';
 import {
   getGithubActivity,
@@ -6,8 +7,9 @@ import {
   GithubUnavailableError,
   RepoNotFoundError,
 } from '../services/GithubService';
+import { reportError } from '../services/AlertService';
 import { createMessage } from '../services/MessageService';
-import { internalMessageSchema, validationError } from '../utils/validation';
+import { internalAlertSchema, internalMessageSchema, validationError } from '../utils/validation';
 
 // Routes the ai-service's tools call. Never routed by nginx — reachable only on the Docker network.
 const router = Router();
@@ -43,11 +45,40 @@ router.get('/github/repos/:name', async (req, res) => {
   }
 });
 
+// Messages the chat agent sends. The contact form has its own per-IP limit; these are capped per
+// chat session and per day, so a scripted chat can't flood the inbox or the email quota.
+const AGENT_MESSAGES_PER_SESSION_PER_HOUR = 2;
+const AGENT_MESSAGES_PER_DAY = Number(process.env.AGENT_MESSAGES_PER_DAY) || 30;
+
 router.post('/messages', async (req, res) => {
   const parsed = internalMessageSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json(validationError(parsed.error));
+  const now = Date.now();
+  const { sessionId } = parsed.data;
+  const [inSession, today] = await Promise.all([
+    sessionId
+      ? prisma.contactMessage.count({
+          where: { source: 'AGENT', sessionId, createdAt: { gte: new Date(now - 3_600_000) } },
+        })
+      : 0,
+    prisma.contactMessage.count({
+      where: { source: 'AGENT', createdAt: { gte: new Date(now - 86_400_000) } },
+    }),
+  ]);
+  if (inSession >= AGENT_MESSAGES_PER_SESSION_PER_HOUR || today >= AGENT_MESSAGES_PER_DAY) {
+    return res.status(429).json({ message: 'Too many messages — please try again later.' });
+  }
   const saved = await createMessage({ ...parsed.data, source: 'AGENT' });
   res.status(201).json(saved);
+});
+
+// The ai-service forwards its errors here; the api emails them (grouped and rate-limited).
+router.post('/alerts', (req, res) => {
+  const parsed = internalAlertSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json(validationError(parsed.error));
+  const { title, message, details, context } = parsed.data;
+  void reportError({ source: 'ai-service', title, error: message, details, context });
+  res.status(202).json({ status: 'accepted' });
 });
 
 export default router;

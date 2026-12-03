@@ -10,9 +10,20 @@ process.env.CONTENT_DIR = path.resolve(__dirname, 'fixtures/content');
 process.env.DATABASE_URL = 'postgresql://test:test@localhost:5432/test';
 process.env.CHAT_RATE_LIMIT_PER_MINUTE = '1000';
 process.env.CHAT_RATE_LIMIT_PER_DAY = '1000';
+process.env.CHAT_RATE_LIMIT_SITE_PER_MINUTE = '1000';
 process.env.CONTACT_RATE_LIMIT_PER_HOUR = '1000';
-delete process.env.NOTIFY_WEBHOOK_URL;
-delete process.env.RESEND_API_KEY;
-delete process.env.NOTIFY_EMAIL_TO;
-delete process.env.NOTIFY_EMAIL_FROM;
-delete process.env.GITHUB_TOKEN;
+// Empty, not deleted: the app loads api/.env (dotenv), which fills in missing variables but never
+// overrides set ones — so a real key or address in a developer's .env can't leak into the tests.
+for (const name of [
+  'NOTIFY_WEBHOOK_URL',
+  'RESEND_API_KEY',
+  'NOTIFY_EMAIL_TO',
+  'NOTIFY_EMAIL_FROM',
+  'ERROR_ALERTS',
+  'ALERT_EMAIL_TO',
+  'ALERT_REPEAT_MINUTES',
+  'ALERT_MAX_PER_HOUR',
+  'GITHUB_TOKEN',
+]) {
+  process.env[name] = '';
+}

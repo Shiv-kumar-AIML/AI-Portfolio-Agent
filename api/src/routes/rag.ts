@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { ragExplainLimiter } from '../middleware/rateLimiters';
 import { callAiService } from '../services/AiServiceClient';
 import { ragExplainSchema, validationError } from '../utils/validation';
+import { reportError } from '../services/AlertService';
 
 const router = Router();
 
@@ -39,8 +40,22 @@ router.post('/explain', ragExplainLimiter, async (req, res) => {
   if (!body.success) return res.status(400).json(validationError(body.error));
   try {
     const { status, data } = await callAiService('/internal/rag/explain', body.data, 20_000);
+    if (status >= 500 && status !== 503) {
+      void reportError({
+        source: 'api',
+        title: `RAG explorer failed: the ai-service answered ${status}`,
+        details: JSON.stringify(data).slice(0, 2000),
+        context: { request: 'POST /api/rag/explain', query: body.data.query },
+      });
+    }
     res.status(status).json(data);
-  } catch {
+  } catch (error) {
+    void reportError({
+      source: 'api',
+      title: 'RAG explorer failed: the ai-service is unreachable',
+      error,
+      context: { request: 'POST /api/rag/explain', query: body.data.query },
+    });
     res.status(503).json({ message: 'Search is unavailable right now — please try again soon.' });
   }
 });

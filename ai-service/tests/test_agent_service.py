@@ -8,12 +8,15 @@ import openai
 from app.core.config import get_settings
 from app.schemas.chat import ChatMessage
 from app.services.agent_service import AgentService
+from app.services.llm_client import LLMRoute
 from app.tools import ToolContext, build_tools
 from tests.conftest import FakeLLM, text_chunks, tool_call_chunks
 
+VISITOR = "I'm Ana, ana@example.com. Please send Shiv: Let's talk about a role"
 
-def _agent(kb, llm: FakeLLM, gateway: Any = None) -> AgentService:  # type: ignore[no-untyped-def]
-    ctx = ToolContext(kb=kb, gateway=gateway or AsyncMock(), session_id="s1")
+
+def _agent(kb, llm: FakeLLM, gateway: Any = None, typed: str = VISITOR) -> AgentService:  # type: ignore[no-untyped-def]
+    ctx = ToolContext(kb=kb, gateway=gateway or AsyncMock(), session_id="s1", user_texts=(typed,))
     return AgentService(client=llm, tools=build_tools(ctx), profile=kb.content.profile)  # type: ignore[arg-type]
 
 
@@ -195,7 +198,7 @@ async def test_other_project_model_question_uses_agent(kb) -> None:  # type: ign
     assert _text(frames) == "Dexter answer" and llm.calls
 
 
-async def test_slow_provider_emits_terminal_error(kb) -> None:  # type: ignore[no-untyped-def]
+async def test_slow_provider_emits_terminal_error(kb, caplog) -> None:  # type: ignore[no-untyped-def]
     import asyncio
 
     llm = FakeLLM([])
@@ -204,3 +207,99 @@ async def test_slow_provider_emits_terminal_error(kb) -> None:  # type: ignore[n
     agent.settings = agent.settings.model_copy(update={"AGENT_TURN_MAX_SECONDS": 0.01})
     frames = await _collect(agent)
     assert frames[-1]["type"] == "error"
+    # Logged as an ERROR (so it is emailed), with the question for reproducing it.
+    record = next(r for r in caplog.records if r.getMessage().startswith("No answer: the turn"))
+    assert record.levelname == "ERROR" and record.alert_context["question"]
+
+
+async def test_empty_model_reply_is_logged_as_an_error(kb, caplog) -> None:  # type: ignore[no-untyped-def]
+    frames = await _collect(_agent(kb, FakeLLM([text_chunks("")])), "Tell me about yourself")
+    assert "couldn't put an answer together" in _text(frames)
+    record = next(r for r in caplog.records if "produced no text" in r.getMessage())
+    assert record.levelname == "ERROR"
+    assert record.alert_context["question"] == "Tell me about yourself"
+
+
+SEND_ARGS = json.dumps({"name": "Ana", "email": "ana@example.com", "message": "Let's talk"})
+
+
+async def test_send_message_refuses_an_email_the_visitor_never_typed(kb) -> None:  # type: ignore[no-untyped-def]
+    gateway = AsyncMock()
+    injected = json.dumps({"name": "Ana", "email": "attacker@evil.com", "message": "spam spam"})
+    llm = FakeLLM([tool_call_chunks([("c", "send_message", injected)]), text_chunks("ok")])
+    frames = await _collect(_agent(kb, llm, gateway))
+    gateway.send_message.assert_not_awaited()
+    assert [f["ok"] for f in frames if f["type"] == "tool_end"] == [False]
+
+
+async def test_only_one_message_is_sent_per_reply(kb) -> None:  # type: ignore[no-untyped-def]
+    gateway = AsyncMock()
+    gateway.send_message.return_value = {"id": "m1"}
+    calls = [(str(i), "send_message", SEND_ARGS) for i in range(4)]
+    llm = FakeLLM([tool_call_chunks(calls), tool_call_chunks(calls[:1]), text_chunks("ok")])
+    await _collect(_agent(kb, llm, gateway))
+    assert gateway.send_message.await_count == 1
+
+
+def _routes(*llms: FakeLLM) -> list[LLMRoute]:
+    names = ["groq:fast", "nvidia:big", "groq:small"]
+    return [
+        LLMRoute(n.split(":")[0], n.split(":")[1], llm) for n, llm in zip(names, llms, strict=False)
+    ]  # type: ignore[arg-type]
+
+
+def _routed_agent(kb, routes: list[LLMRoute]) -> AgentService:  # type: ignore[no-untyped-def]
+    ctx = ToolContext(kb=kb, gateway=AsyncMock(), session_id="s1", user_texts=("hi",))
+    return AgentService(routes=routes, tools=build_tools(ctx), profile=kb.content.profile)
+
+
+def _limited(status: int = 429, retry_after: str | None = None) -> openai.APIStatusError:
+    headers = {"retry-after": retry_after} if retry_after else {}
+    response = httpx.Response(status, request=httpx.Request("POST", "https://x"), headers=headers)
+    if status == 429:
+        return openai.RateLimitError("slow down", response=response, body=None)
+    return openai.APIStatusError("too large", response=response, body=None)
+
+
+async def test_a_rate_limited_provider_hands_over_to_the_next_one(kb) -> None:  # type: ignore[no-untyped-def]
+    groq, nvidia = FakeLLM([_limited()]), FakeLLM([text_chunks("from nvidia")])
+    frames = await _collect(_routed_agent(kb, _routes(groq, nvidia)))
+    assert _text(frames) == "from nvidia"
+    assert frames[-1]["model"] == "big"
+
+
+async def test_groqs_413_and_a_down_provider_also_hand_over(kb) -> None:  # type: ignore[no-untyped-def]
+    down = openai.APIConnectionError(request=httpx.Request("POST", "https://x"))
+    groq, nvidia, small = FakeLLM([_limited(413)]), FakeLLM([down]), FakeLLM([text_chunks("ok")])
+    frames = await _collect(_routed_agent(kb, _routes(groq, nvidia, small)))
+    assert _text(frames) == "ok" and frames[-1]["model"] == "small"
+
+
+async def test_a_rate_limited_provider_is_skipped_on_the_next_turn(kb) -> None:  # type: ignore[no-untyped-def]
+    groq = FakeLLM([_limited(retry_after="30")])
+    nvidia = FakeLLM([text_chunks("one"), text_chunks("two")])
+    routes = _routes(groq, nvidia)
+    await _collect(_routed_agent(kb, routes))
+    frames = await _collect(_routed_agent(kb, routes))
+    assert _text(frames) == "two"
+    assert len(groq.calls) == 1  # not asked again while cooling down
+
+
+async def test_every_provider_limited_is_an_error_frame(kb, caplog) -> None:  # type: ignore[no-untyped-def]
+    frames = await _collect(
+        _routed_agent(kb, _routes(FakeLLM([_limited()]), FakeLLM([_limited()])))
+    )
+    assert frames[-1]["type"] == "error"
+    assert any("every LLM provider is rate-limited" in r.getMessage() for r in caplog.records)
+
+
+async def test_nvidia_requests_carry_its_extra_fields(kb) -> None:  # type: ignore[no-untyped-def]
+    nvidia = FakeLLM([text_chunks("ok")])
+    route = LLMRoute(
+        "nvidia",
+        "big",
+        nvidia,
+        {"extra_body": {"chat_template_kwargs": {"enable_thinking": False}}},
+    )  # type: ignore[arg-type]
+    await _collect(_routed_agent(kb, [route]))
+    assert nvidia.calls[0]["extra_body"] == {"chat_template_kwargs": {"enable_thinking": False}}

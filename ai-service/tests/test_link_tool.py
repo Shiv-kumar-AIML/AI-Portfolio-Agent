@@ -40,3 +40,18 @@ async def test_refuses_anything_else_as_data(kb: KnowledgeBase, url: str) -> Non
     assert not result.ok
     assert result.ui is None
     assert "error" in result.data
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://evil.com\\@github.com/octocat",  # browsers read the backslash as "/"
+        "https://evil.com%5c@github.com/octocat",
+        "https://user@github.com/octocat/x",
+        "//evil.com/x",
+        "http://github.com/octocat/x",
+    ],
+)
+async def test_tricky_urls_are_refused(kb: KnowledgeBase, url: str) -> None:
+    result = await make_tool(kb).run(url)
+    assert not result.ok

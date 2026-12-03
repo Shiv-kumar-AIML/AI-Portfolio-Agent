@@ -1,5 +1,5 @@
 import type { Browser, BrowserContext, CDPSession, Page, Request, Route } from 'playwright';
-import { allowedHosts, isAllowed, isPrivateHost } from './allowlist';
+import { allowedHosts, isAllowed, isPrivateHost, resolvesToPrivate } from './allowlist';
 import { config } from './config';
 import { type ClientMessage, type Cursor, encodeFrame, type ServerMessage, type Theme, toCursor } from './protocol';
 import { themeScript } from './theme';
@@ -55,6 +55,8 @@ export class Session {
     private readonly send: (message: ServerMessage | Buffer) => void
   ) {}
 
+  private themeInit: { dispose(): Promise<void> | void } | null = null;
+
   async start() {
     this.context = await this.browser.newContext({
       viewport: this.viewport,
@@ -65,17 +67,39 @@ export class Session {
       serviceWorkers: 'block', // they would bypass the navigation check below
       bypassCSP: true, // so the theme's fonts load on GitHub
     });
-    // Only requests to hosts outside the allowlist are intercepted: anything to our own network is
-    // refused, top-level navigations elsewhere are refused, subresources (CDNs, images) go through.
-    await this.context.route(
-      (url) => isPrivateHost(url.hostname) || !isAllowed(url.href, allowedHosts()),
-      (route: Route) => {
-        const request = route.request();
-        const isPrivate = isPrivateHost(new URL(request.url()).hostname);
-        if (!isMainFrameNavigation(request)) return isPrivate ? route.abort('blockedbyclient') : route.continue();
-        const tab = this.tabOf(request.frame().page());
-        if (tab) this.send({ t: 'blocked', tab, url: request.url() });
+    // Every request is checked: anything that reaches our own network — by name, IP or what the
+    // name resolves to — is refused; top-level navigations outside the allowlist are refused;
+    // other subresources (CDNs, images) go through.
+    await this.context.route('**/*', async (route: Route) => {
+      const request = route.request();
+      let host = '';
+      try {
+        host = new URL(request.url()).hostname;
+      } catch {
         return route.abort('blockedbyclient');
+      }
+      const mainFrame = isMainFrameNavigation(request);
+      if ((await resolvesToPrivate(host)) || (mainFrame && !isAllowed(request.url(), allowedHosts()))) {
+        if (mainFrame) {
+          const tab = this.tabOf(request.frame().page());
+          if (tab) this.send({ t: 'blocked', tab, url: request.url() });
+        }
+        return route.abort('blockedbyclient');
+      }
+      return route.continue();
+    });
+    // WebSockets don't pass through route(): same rule for them.
+    await this.context.routeWebSocket(
+      () => true,
+      async (ws) => {
+        let host = '';
+        try {
+          host = new URL(ws.url()).hostname;
+        } catch {
+          return ws.close();
+        }
+        if (await resolvesToPrivate(host)) return ws.close();
+        ws.connectToServer();
       }
     );
   }
@@ -165,7 +189,21 @@ export class Session {
     this.tabs.set(id, { page, cdp });
 
     page.on('framenavigated', (frame) => {
-      if (frame === page.mainFrame()) void this.reportNav(id, true);
+      if (frame !== page.mainFrame()) return;
+      // route() only sees the first URL of a redirect chain: check where the tab actually landed.
+      const url = frame.url();
+      if (!/^https?:/.test(url)) return void this.reportNav(id, true); // about:blank, error pages
+      if (!isAllowed(url, allowedHosts())) {
+        this.send({ t: 'blocked', tab: id, url });
+        void page.goto('about:blank').catch(() => null);
+        return;
+      }
+      void resolvesToPrivate(new URL(url).hostname).then((isPrivate) => {
+        if (!isPrivate) return;
+        this.send({ t: 'blocked', tab: id, url });
+        void page.goto('about:blank').catch(() => null);
+      });
+      void this.reportNav(id, true);
     });
     page.on('load', () => void this.reportNav(id, false));
     page.on('dialog', (dialog) => void dialog.dismiss().catch(() => null));
@@ -240,8 +278,10 @@ export class Session {
   private async setTheme(theme: Theme) {
     this.colorScheme = theme.mode;
     const script = themeScript(theme);
-    // pages loaded from now on get it at document start (a later script runs last and wins)...
-    await this.context!.addInitScript(script);
+    // pages loaded from now on get it at document start; the previous theme's script is removed so
+    // scripts can't pile up when a visitor sends many theme messages...
+    await this.themeInit?.dispose();
+    this.themeInit = await this.context!.addInitScript(script);
     // ...and open pages switch now
     await Promise.all(
       [...this.tabs.values()].map(async ({ page }) => {

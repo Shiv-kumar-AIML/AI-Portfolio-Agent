@@ -11,3 +11,6 @@ class ToolContext:
     kb: KnowledgeBase
     gateway: GatewayClient
     session_id: str | None = None
+    # Everything the visitor typed in this conversation. Write tools check their values against it
+    # (CLAUDE.md: a write tool may only use values the visitor typed).
+    user_texts: tuple[str, ...] = ()

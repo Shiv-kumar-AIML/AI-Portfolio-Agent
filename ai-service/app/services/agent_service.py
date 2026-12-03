@@ -19,7 +19,7 @@ final round must answer in text.
 import asyncio
 import json
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -32,6 +32,7 @@ from app.core.logging import get_logger
 from app.prompts.system import build_system_prompt
 from app.rag.chunker import Chunk
 from app.schemas.chat import ChatMessage
+from app.services.llm_client import LLMRoute, cool_down, describe_routes, is_cooling_down
 from app.tools.base import BaseTool, ToolResult
 
 logger = get_logger(__name__)
@@ -41,6 +42,27 @@ Frame = dict[str, Any]
 MAX_TOOL_CALLS_PER_STEP = 6
 MAX_SOURCES = 6
 EMPTY_REPLY = "Sorry — I couldn't put an answer together for that. Could you rephrase it?"
+
+
+def _is_rate_limit(exc: openai.APIError) -> bool:
+    """429, or Groq's 413 for a request bigger than what is left of the per-minute token budget."""
+    return isinstance(exc, openai.RateLimitError) or (
+        isinstance(exc, openai.APIStatusError) and exc.status_code == 413
+    )
+
+
+def _retry_after(exc: openai.APIError) -> float | None:
+    response = getattr(exc, "response", None)
+    try:
+        value = float(response.headers.get("retry-after", "")) if response is not None else None
+    except ValueError:
+        return None
+    return min(value, 120.0) if value and value > 0 else None
+
+
+def _question_context(history: list[ChatMessage]) -> dict[str, str | int]:
+    """What an error alert needs to reproduce a failed turn: the visitor's question."""
+    return {"question": history[-1].content[:500], "turns": len(history)}
 
 
 @dataclass
@@ -78,26 +100,43 @@ def _is_tool_use_failure(exc: openai.BadRequestError) -> bool:
 class AgentService:
     def __init__(
         self,
-        client: openai.AsyncOpenAI,
-        tools: dict[str, BaseTool],
-        profile: dict[str, Any],
+        client: openai.AsyncOpenAI | None = None,
+        tools: dict[str, BaseTool] | None = None,
+        profile: dict[str, Any] | None = None,
         settings: Settings | None = None,
         chunks: list[Chunk] | None = None,
+        routes: Sequence[LLMRoute] | None = None,
     ) -> None:
-        self.client = client
-        self.tools = tools
-        self.profile = profile
+        self.tools = tools or {}
+        self.profile = profile or {}
         self.chunks = chunks or []
         self.settings = settings or get_settings()
+        if routes is None:
+            # One client, the main model then the fallback (tests and single-provider setups).
+            if client is None:
+                raise ValueError("AgentService needs a client or routes")
+            models = dict.fromkeys([self.settings.LLM_MODEL, self.settings.LLM_FALLBACK_MODEL])
+            routes = [LLMRoute("llm", m, client) for m in models]
+        self.routes = list(routes)
+        self._writes_this_turn = 0
         self.usage = _Usage()
+
+    def _first_route(self) -> int:
+        """The first route not cooling down after a rate limit (or the first one, if all are)."""
+        return next((i for i, r in enumerate(self.routes) if not is_cooling_down(r)), 0)
+
+    def _next_route(self, current: int) -> int | None:
+        """The next route after `current`, preferring ones not cooling down."""
+        later = range(current + 1, len(self.routes))
+        ready = [i for i in later if not is_cooling_down(self.routes[i])]
+        return ready[0] if ready else (later[0] if later else None)
 
     def _initial_messages(self, history: list[ChatMessage]) -> list[dict[str, Any]]:
         recent = history[-self.settings.MAX_HISTORY_MESSAGES :]
         s = self.settings
         model_facts = (
-            f"This portfolio chat uses {s.LLM_MODEL} as its primary language model and "
-            f"{s.LLM_FALLBACK_MODEL} as its rate-limit fallback. Its configured embedding model "
-            f"is {s.EMBEDDING_MODEL}. Answer questions about these settings directly. "
+            f"This portfolio chat uses {describe_routes(self.routes)}. Its configured embedding "
+            f"model is {s.EMBEDDING_MODEL}. Answer questions about these settings directly. "
             "Other projects have their own models."
         )
         return [
@@ -107,13 +146,14 @@ class AgentService:
 
     async def _stream_step(
         self,
+        route: LLMRoute,
         kwargs: dict[str, Any],
         text_filter: SuggestionStreamFilter,
         result: _StepResult,
         separator: str,
     ) -> AsyncIterator[Frame]:
         """One model call. Yields content frames; fills `result` with the text and tool calls."""
-        stream = await self.client.chat.completions.create(**kwargs)
+        stream = await route.client.chat.completions.create(**kwargs, **route.extra)
         calls: dict[int, _ToolCall] = {}
         async for chunk in stream:
             self.usage.add(
@@ -151,6 +191,16 @@ class AgentService:
             args = json.loads(call.arguments) if call.arguments.strip() else {}
         except json.JSONDecodeError:
             return ToolResult(data={"error": "Tool arguments were not valid JSON."}, ok=False)
+        if tool.is_write:
+            # One write per turn: a prompt injection can't turn one reply into many sends.
+            if self._writes_this_turn >= 1:
+                return ToolResult(
+                    data={
+                        "error": "Only one message can be sent per reply. It was not sent again."
+                    },
+                    ok=False,
+                )
+            self._writes_this_turn += 1
         try:
             return await tool(args)
         except Exception:
@@ -207,11 +257,17 @@ class AgentService:
 
     async def run(self, history: list[ChatMessage]) -> AsyncIterator[Frame]:
         s = self.settings
+        self._writes_this_turn = 0
         try:
             async with asyncio.timeout(s.AGENT_TURN_MAX_SECONDS):
                 async for frame in self._run_model(history):
                     yield frame
         except TimeoutError:
+            logger.error(
+                "No answer: the turn took longer than %ss",
+                s.AGENT_TURN_MAX_SECONDS,
+                extra={"alert_context": _question_context(history)},
+            )
             yield {
                 "type": "error",
                 "message": "The assistant took too long to reply. Please retry.",
@@ -222,7 +278,8 @@ class AgentService:
         messages = self._initial_messages(history)
         schemas = [tool.schema() for tool in self.tools.values()]
         deadline = time.monotonic() + s.AGENT_TURN_MAX_SECONDS
-        model = s.LLM_MODEL
+        route_index = self._first_route()
+        route = self.routes[route_index]
         sources: dict[str, dict[str, Any]] = {}
         any_visible = False
         tool_failures = 0
@@ -233,7 +290,7 @@ class AgentService:
                 steps < s.AGENT_MAX_STEPS and time.monotonic() < deadline and tool_failures < 2
             )
             kwargs: dict[str, Any] = {
-                "model": model,
+                "model": route.model,
                 "messages": messages,
                 "temperature": s.LLM_TEMPERATURE,
                 "max_tokens": s.LLM_MAX_OUTPUT_TOKENS,
@@ -247,39 +304,51 @@ class AgentService:
             step = _StepResult()
             try:
                 async for frame in self._stream_step(
-                    kwargs, text_filter, step, "\n\n" if any_visible else ""
+                    route, kwargs, text_filter, step, "\n\n" if any_visible else ""
                 ):
                     yield frame
-            except openai.RateLimitError:
-                if model != s.LLM_FALLBACK_MODEL and not step.streamed_visible:
-                    logger.warning(
-                        "Rate-limited on %s — falling back to %s", model, s.LLM_FALLBACK_MODEL
-                    )
-                    model = s.LLM_FALLBACK_MODEL
-                    continue
-                yield {
-                    "type": "error",
-                    "message": "I'm getting a lot of questions right now — please try again in a minute.",
-                }
-                return
             except openai.BadRequestError as exc:
                 if offer_tools and _is_tool_use_failure(exc) and not step.streamed_visible:
                     tool_failures += 1
-                    logger.warning("Malformed tool call from %s (attempt %d)", model, tool_failures)
+                    logger.warning(
+                        "Malformed tool call from %s (attempt %d)", route.name, tool_failures
+                    )
                     continue  # retry; after two failures the next round is offered no tools
-                logger.exception("LLM rejected the request")
+                logger.exception(
+                    "LLM rejected the request", extra={"alert_context": _question_context(history)}
+                )
                 yield {"type": "error", "message": "Something went wrong generating a reply."}
                 return
-            except (openai.APIConnectionError, openai.APITimeoutError):
-                logger.exception("LLM unreachable")
-                yield {
-                    "type": "error",
-                    "message": "The AI model is unreachable right now. Please try again.",
-                }
-                return
-            except openai.APIError:
-                logger.exception("LLM API error")
-                yield {"type": "error", "message": "Something went wrong generating a reply."}
+            except openai.APIError as exc:
+                # Rate limit (429, or Groq's 413 "over the per-minute budget"), provider down,
+                # timeout, 5xx: move to the next route — unless the visitor already saw part of
+                # this answer, which a different model can't continue.
+                limited = _is_rate_limit(exc)
+                if limited:
+                    cool_down(route, _retry_after(exc) or s.LLM_COOLDOWN_SECONDS)
+                nxt = self._next_route(route_index)
+                if nxt is not None and not step.streamed_visible:
+                    logger.warning(
+                        "%s on %s — switching to %s",
+                        "Rate-limited" if limited else f"{type(exc).__name__}",
+                        route.name,
+                        self.routes[nxt].name,
+                    )
+                    route_index, route = nxt, self.routes[nxt]
+                    continue
+                context = {"alert_context": _question_context(history)}
+                if limited:
+                    logger.error("No answer: every LLM provider is rate-limited", extra=context)
+                    message = (
+                        "I'm getting a lot of questions right now — please try again in a minute."
+                    )
+                elif isinstance(exc, openai.APIConnectionError):
+                    logger.exception("LLM unreachable", extra=context)
+                    message = "The AI model is unreachable right now. Please try again."
+                else:
+                    logger.exception("LLM API error", extra=context)
+                    message = "Something went wrong generating a reply."
+                yield {"type": "error", "message": message}
                 return
 
             steps += 1
@@ -327,6 +396,12 @@ class AgentService:
                 )
 
         if not any_visible:
+            logger.error(
+                "No answer: the model produced no text (model %s, %d step(s))",
+                route.name,
+                steps,
+                extra={"alert_context": _question_context(history)},
+            )
             yield {"type": "content", "delta": EMPTY_REPLY}
         if sources:
             yield {"type": "sources", "sources": list(sources.values())[:MAX_SOURCES]}
@@ -337,7 +412,7 @@ class AgentService:
             yield {"type": "suggestions", "items": suggestions}
         yield {
             "type": "done",
-            "model": model,
+            "model": route.model,
             "steps": steps,
             "usage": {
                 "prompt_tokens": self.usage.prompt_tokens,

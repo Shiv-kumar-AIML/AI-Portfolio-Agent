@@ -21,6 +21,12 @@ export const chatRequestSchema = z
   .refine((body) => (body.messages.at(-1)?.content.length ?? 0) <= 2000, {
     message: 'Your message is too long (max 2000 characters)',
     path: ['messages'],
+  })
+  // Every character is resent to the LLM on each agent step: cap the whole conversation, so a
+  // padded history can't burn the token quota every visitor shares.
+  .refine((body) => body.messages.reduce((n, m) => n + m.content.length, 0) <= 12000, {
+    message: 'This conversation is too long — please start a new chat.',
+    path: ['messages'],
   });
 
 export const ragExplainSchema = z.object({
@@ -54,4 +60,14 @@ export const messageStatusSchema = z.object({
 export const validationError = (error: z.ZodError) => ({
   message: error.issues[0]?.message || 'Invalid request',
   issues: error.issues.map((issue) => ({ path: issue.path.join('.'), message: issue.message })),
+});
+
+// Errors the ai-service forwards to be emailed to the owner (POST /internal/alerts).
+export const internalAlertSchema = z.object({
+  title: z.string().trim().min(1).max(300),
+  message: z.string().max(4000).optional(),
+  details: z.string().max(10000).optional(),
+  context: z
+    .record(z.string().max(50), z.union([z.string().max(1000), z.number(), z.boolean(), z.null()]))
+    .optional(),
 });

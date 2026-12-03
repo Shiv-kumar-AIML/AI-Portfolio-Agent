@@ -1,5 +1,6 @@
 """RAG tool: hybrid search over everything the owner has written."""
 
+import asyncio
 from typing import Any, ClassVar
 
 from pydantic import BaseModel, Field
@@ -39,7 +40,11 @@ class SearchKnowledgeTool(BaseTool):
         return f"Searching my notes for “{query[:60]}”…" if query else "Searching my notes…"
 
     async def run(self, query: str, project: str | None = None) -> ToolResult:
-        hits = self.ctx.kb.retriever.search(query, top_k=get_settings().RAG_TOP_K, project=project)
+        # Embedding + reranking are CPU-bound: off the event loop, so one search can't stall
+        # every other chat, the health check and the turn timeout.
+        hits = await asyncio.to_thread(
+            self.ctx.kb.retriever.search, query, top_k=get_settings().RAG_TOP_K, project=project
+        )
         if not hits:
             return ToolResult(data={"results": [], "note": "Nothing relevant found."})
         results = []

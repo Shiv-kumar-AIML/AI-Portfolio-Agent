@@ -61,6 +61,12 @@ export const isAllowedOrigin = (req: IncomingMessage, allowedOrigins: string[]) 
 
 /** Counts this connection against the IP's limits; false = over the limit. */
 export const admit = (ip: string, now = Date.now()) => {
+  if (recent.size > 1000) {
+    // Forget IPs whose connections are all outside the window, so the map can't grow forever.
+    for (const [key, list] of recent) {
+      if (list.every((t) => now - t >= WINDOW_MS)) recent.delete(key);
+    }
+  }
   const times = (recent.get(ip) || []).filter((t) => now - t < WINDOW_MS);
   if ((open.get(ip) || 0) >= MAX_OPEN_PER_IP || times.length >= MAX_NEW_PER_WINDOW) {
     recent.set(ip, times);

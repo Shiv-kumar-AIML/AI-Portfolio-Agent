@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.api.routes import health, internal
+from app.core.alerts import install_alert_handler, remove_alert_handler
 from app.core.config import get_settings
 from app.core.logging import get_logger, setup_logging
 from app.rag.knowledge_base import knowledge_base
@@ -25,6 +26,8 @@ async def _build_knowledge_base() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     settings = get_settings()
+    if settings.ENVIRONMENT != "test":
+        install_alert_handler()  # ERROR logs → api → email (the api decides whether to send)
     logger.info(
         "Starting portfolio ai-service (env=%s, host=%s, port=%d, model=%s)",
         settings.ENVIRONMENT,
@@ -45,6 +48,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         if build_task:
             build_task.cancel()
             await asyncio.gather(build_task, return_exceptions=True)
+        remove_alert_handler()
         await close_gateway_client()
 
 

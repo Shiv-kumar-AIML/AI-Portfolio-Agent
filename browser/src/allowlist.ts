@@ -1,3 +1,4 @@
+import dns from 'dns';
 import fs from 'fs';
 import path from 'path';
 import { config, contentDir } from './config';
@@ -60,15 +61,56 @@ export function isAllowed(url: string, hosts: string[]): boolean {
  * names like `api`). No request — not even an image — may reach them from the remote browser.
  */
 export function isPrivateHost(hostname: string): boolean {
-  const host = hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  // "api." is the same host as "api" to DNS: trailing dots must not hide a Docker service name.
+  const host = hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.+$/, '');
+  if (!host) return true;
   if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal')) return true;
-  if (host.includes(':')) return host === '::' || host === '::1' || /^(fc|fd|fe80)/.test(host) || host.startsWith('::ffff:');
+  if (host.includes(':')) {
+    return host === '::' || host === '::1' || /^(fc|fd|fe[89ab])/.test(host) || host.startsWith('::ffff:') || host.startsWith('64:ff9b:');
+  }
   const ip = host.split('.').map(Number);
   if (ip.length === 4 && ip.every((n) => Number.isInteger(n) && n >= 0 && n <= 255)) {
     const [a, b] = ip;
-    return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
+    return (
+      a === 0 ||
+      a === 10 ||
+      a === 127 ||
+      a >= 224 || // multicast and reserved
+      (a === 169 && b === 254) || // link-local, including the cloud metadata service
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      (a === 192 && b === 0) ||
+      (a === 198 && (b === 18 || b === 19)) ||
+      (a === 100 && b >= 64 && b <= 127)
+    );
   }
   return !host.includes('.');
+}
+
+const resolved = new Map<string, { at: number; private: boolean }>();
+const RESOLVE_TTL_MS = 60_000;
+
+/**
+ * True when a public-looking name points at our own network (e.g. "127.0.0.1.nip.io" or a name the
+ * attacker's DNS answers with 169.254.169.254). Every address the name resolves to is checked.
+ * Cached for a minute; an unresolvable name is not private (the request will just fail).
+ */
+export async function resolvesToPrivate(hostname: string): Promise<boolean> {
+  if (isPrivateHost(hostname)) return true;
+  const host = hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.+$/, '');
+  const now = Date.now();
+  const hit = resolved.get(host);
+  if (hit && now - hit.at < RESOLVE_TTL_MS) return hit.private;
+  let isPrivate = false;
+  try {
+    const addresses = await dns.promises.lookup(host, { all: true, verbatim: true });
+    isPrivate = addresses.some((a) => isPrivateHost(a.address));
+  } catch {
+    isPrivate = false;
+  }
+  if (resolved.size > 2000) resolved.clear();
+  resolved.set(host, { at: now, private: isPrivate });
+  return isPrivate;
 }
 
 let cached: { hosts: string[]; mtimeMs: number } | null = null;

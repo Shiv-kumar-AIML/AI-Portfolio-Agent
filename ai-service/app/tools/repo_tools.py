@@ -4,9 +4,12 @@ from typing import Any, ClassVar
 
 from pydantic import BaseModel, Field
 
+from app.core.logging import get_logger
 from app.services.gateway_client import GatewayError
 from app.tools.base import BaseTool, ToolResult
 from app.tools.context import ToolContext
+
+logger = get_logger(__name__)
 
 
 class GetRepoDetailsArgs(BaseModel):
@@ -47,7 +50,8 @@ class GetRepoDetailsTool(BaseTool):
                     },
                     ok=False,
                 )
-            return ToolResult(data={"error": f"GitHub is unavailable right now ({exc})."}, ok=False)
+            logger.warning("github_repo failed: %s", exc)
+            return ToolResult(data={"error": "GitHub is unavailable right now."}, ok=False)
         readme = details.get("readme") or ""
         return ToolResult(
             data=details,

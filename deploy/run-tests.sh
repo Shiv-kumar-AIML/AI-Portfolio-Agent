@@ -116,7 +116,7 @@ echo " ai-service"
 # The venv lives outside the checkout so it survives between runs. env -u: nothing this shell
 # exported (a real key, an activated venv) reaches the offline tests.
 export UV_PROJECT_ENVIRONMENT="$DEPS/ai-service-venv"
-AI_ENV=(env -u VIRTUAL_ENV -u GROQ_API_KEY -u INTERNAL_SERVICE_KEY)
+AI_ENV=(env -u VIRTUAL_ENV -u GROQ_API_KEY -u NVIDIA_API_KEY -u INTERNAL_SERVICE_KEY)
 step "ai-service: install" "$REPO/ai-service" "${AI_ENV[@]}" uv sync --frozen --extra dev \
   && step "ai-service: lint" "$REPO/ai-service" "${AI_ENV[@]}" uv run --frozen --no-sync ruff check app tests \
   && step "ai-service: format" "$REPO/ai-service" "${AI_ENV[@]}" uv run --frozen --no-sync ruff format --check app tests \

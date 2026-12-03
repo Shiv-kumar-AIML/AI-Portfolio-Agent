@@ -1,4 +1,5 @@
 import prisma from '../lib/prisma';
+import { reportError } from './AlertService';
 
 /**
  * Watches the SSE frames passing through the chat proxy (without changing them) and remembers what
@@ -60,5 +61,8 @@ export const logChatTurn = (entry: ChatLogEntry) => {
         error: entry.error ?? entry.tap.error,
       },
     })
-    .catch((error: Error) => console.error('Chat log write failed:', error.message));
+    .catch((error: Error) => {
+      console.error('Chat log write failed:', error.message);
+      void reportError({ source: 'api', title: 'Chat log write failed (database)', error });
+    });
 };

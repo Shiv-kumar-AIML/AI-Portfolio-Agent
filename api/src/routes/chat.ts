@@ -1,8 +1,9 @@
 import { Router } from 'express';
-import { chatBurstLimiter, chatDailyLimiter } from '../middleware/rateLimiters';
+import { chatBurstLimiter, chatDailyLimiter, chatSiteLimiter } from '../middleware/rateLimiters';
 import { openChatStream } from '../services/AiServiceClient';
 import { logChatTurn, SseTap } from '../services/ChatLogService';
 import { chatRequestSchema, validationError } from '../utils/validation';
+import { reportError } from '../services/AlertService';
 
 const router = Router();
 
@@ -48,7 +49,7 @@ const router = Router();
  *       503:
  *         description: The AI service is starting or has no LLM key configured
  */
-router.post('/', chatBurstLimiter, chatDailyLimiter, async (req, res) => {
+router.post('/', chatBurstLimiter, chatDailyLimiter, chatSiteLimiter, async (req, res) => {
   const parsed = chatRequestSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json(validationError(parsed.error));
   const body = parsed.data;
@@ -66,6 +67,12 @@ router.post('/', chatBurstLimiter, chatDailyLimiter, async (req, res) => {
     upstream = await openChatStream(body, abort.signal);
   } catch (error) {
     console.error('ai-service unreachable:', (error as Error).message);
+    void reportError({
+      source: 'api',
+      title: 'Chat failed: the ai-service is unreachable',
+      error,
+      context: { request: 'POST /api/chat', visitorSaw: '502 "The assistant is offline right now"' },
+    });
     logChatTurn({
       sessionId: body.sessionId,
       question,
@@ -84,6 +91,16 @@ router.post('/', chatBurstLimiter, chatDailyLimiter, async (req, res) => {
     const status = upstream.status === 503 ? 503 : 502;
     // A missing LLM key is a setup problem, not a warm-up — say so instead of "try again".
     const notConfigured = detail.includes('API_KEY');
+    // A plain 503 is the ai-service warming up after a restart: expected, not worth an email.
+    if (status !== 503 || notConfigured) {
+      void reportError({
+        source: 'api',
+        title: `Chat failed: the ai-service answered ${upstream.status}`,
+        error: notConfigured ? 'No LLM API key is configured on the ai-service' : undefined,
+        details: detail.slice(0, 2000),
+        context: { request: 'POST /api/chat' },
+      });
+    }
     return res.status(status).json({
       message: notConfigured
         ? "The assistant isn't configured yet (no LLM API key on the server)."
@@ -117,6 +134,12 @@ router.post('/', chatBurstLimiter, chatDailyLimiter, async (req, res) => {
     } else {
       streamError = 'stream interrupted';
       console.error('Chat stream interrupted:', (error as Error).message);
+      void reportError({
+        source: 'api',
+        title: 'Chat answer interrupted mid-stream',
+        error,
+        context: { request: 'POST /api/chat', question: question.slice(0, 200) },
+      });
       const frame = { type: 'error', message: 'The answer was interrupted. Please try again.' };
       res.write(`data: ${JSON.stringify(frame)}\n\n`);
     }
